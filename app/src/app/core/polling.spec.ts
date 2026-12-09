@@ -17,7 +17,7 @@ describe('startSmartPolling', () => {
     vi.restoreAllMocks();
   });
 
-  it('runs callback on interval only when document is visible and stops on destroy', () => {
+  it('runs callback on interval only when document is visible and stops on destroy', async () => {
     const callbacks: Array<() => void> = [];
     const fakeDestroyRef = {
       onDestroy: (cb: () => void) => {
@@ -35,26 +35,26 @@ describe('startSmartPolling', () => {
     const spy = vi.fn();
     startSmartPolling(spy, 4000, fakeDestroyRef);
 
-    vi.advanceTimersByTime(4000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect(spy).toHaveBeenCalledTimes(1);
 
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
       get: () => 'hidden',
     });
-    vi.advanceTimersByTime(8000);
+    await vi.advanceTimersByTimeAsync(8000);
     expect(spy).toHaveBeenCalledTimes(1);
 
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
       get: () => 'visible',
     });
-    vi.advanceTimersByTime(4000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect(spy).toHaveBeenCalledTimes(2);
 
     // Simulate Angular DestroyRef teardown.
     callbacks.forEach((cb) => cb());
-    vi.advanceTimersByTime(8000);
+    await vi.advanceTimersByTimeAsync(8000);
     expect(spy).toHaveBeenCalledTimes(2);
   });
 });
