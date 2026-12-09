@@ -1,0 +1,240 @@
+<div class="d-flex flex-column gap-4">
+  <!-- Paginakop -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Mijn Profiel</h1>
+      <p class="text-muted-slate small mb-0">
+        Beheer uw persoonlijke contactgegevens en bekijk uw actuele toegangsstatus.
+      </p>
+    </div>
+
+    <div class="d-inline-flex align-items-center gap-2 small text-muted-slate">
+      <span class="dc-live-dot" aria-hidden="true"></span>
+      <span>Live badge-sync: {{ formatSyncTime(service.lastUpdatedAt()) }}</span>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  @if (successMessage()) {
+    <div class="alert alert-success alert-dismissible fade show mb-0" role="status" aria-live="polite">
+      {{ successMessage() }}
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Melding sluiten"
+        (click)="successMessage.set(null)"
+      ></button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger mb-0" role="alert" aria-live="assertive">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <div class="row g-4">
+    <!-- Linker kolom: Persoonlijke gegevens formulier -->
+    <div [class]="isBadgeowner() ? 'col-12 col-lg-6' : 'col-12 col-lg-8'">
+      <section class="dc-card overflow-hidden" aria-label="Persoonlijke gegevens bewerken">
+        <div class="dc-card-header d-flex align-items-center justify-content-between gap-2">
+          <div>
+            <h2 class="h5 fw-bold mb-0">Persoonlijke gegevens</h2>
+            <p class="small text-muted-slate mb-0">
+              Rol: <span class="fw-semibold text-dark">{{ roleLabel(profile()?.role) }}</span>
+              @if (profile()?.company_name) {
+                <span> · {{ profile()?.company_name }}</span>
+              }
+            </p>
+          </div>
+
+          <span class="dc-badge dc-badge-role">{{ roleLabel(profile()?.role) }}</span>
+        </div>
+
+        <div class="p-4">
+          @if (service.loading() && !profile()) {
+            <p class="text-muted-slate small mb-0">Profielgegevens worden geladen...</p>
+          } @else {
+            <form [formRoot]="profileForm" class="d-flex flex-column gap-3">
+              <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                  <label for="profile-first-name" class="form-label fw-semibold">Voornaam</label>
+                  <input
+                    id="profile-first-name"
+                    type="text"
+                    class="form-control"
+                    [formField]="profileForm.first_name"
+                    [class.is-invalid]="profileForm.first_name().touched() && profileForm.first_name().invalid()"
+                    [attr.aria-invalid]="profileForm.first_name().touched() && profileForm.first_name().invalid()"
+                    aria-describedby="profile-first-name-err"
+                  />
+                  @if (profileForm.first_name().touched() && profileForm.first_name().errors().length) {
+                    <div id="profile-first-name-err" class="invalid-feedback d-block">
+                      {{ profileForm.first_name().errors()[0].message }}
+                    </div>
+                  }
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <label for="profile-last-name" class="form-label fw-semibold">Achternaam</label>
+                  <input
+                    id="profile-last-name"
+                    type="text"
+                    class="form-control"
+                    [formField]="profileForm.last_name"
+                    [class.is-invalid]="profileForm.last_name().touched() && profileForm.last_name().invalid()"
+                    [attr.aria-invalid]="profileForm.last_name().touched() && profileForm.last_name().invalid()"
+                    aria-describedby="profile-last-name-err"
+                  />
+                  @if (profileForm.last_name().touched() && profileForm.last_name().errors().length) {
+                    <div id="profile-last-name-err" class="invalid-feedback d-block">
+                      {{ profileForm.last_name().errors()[0].message }}
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <label for="profile-email" class="form-label fw-semibold">E-mailadres</label>
+                <input
+                  id="profile-email"
+                  type="email"
+                  class="form-control"
+                  [formField]="profileForm.email"
+                  [class.is-invalid]="profileForm.email().touched() && profileForm.email().invalid()"
+                  [attr.aria-invalid]="profileForm.email().touched() && profileForm.email().invalid()"
+                  aria-describedby="profile-email-err"
+                />
+                @if (profileForm.email().touched() && profileForm.email().errors().length) {
+                  <div id="profile-email-err" class="invalid-feedback d-block">
+                    {{ profileForm.email().errors()[0].message }}
+                  </div>
+                }
+              </div>
+
+              <div>
+                <label for="profile-phone" class="form-label fw-semibold">Telefoonnummer</label>
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  class="form-control"
+                  placeholder="+32 ..."
+                  [formField]="profileForm.phone"
+                />
+              </div>
+
+              @if (isBadgeowner()) {
+                <div>
+                  <label for="profile-emergency" class="form-label fw-semibold">Noodcontact</label>
+                  <input
+                    id="profile-emergency"
+                    type="text"
+                    class="form-control"
+                    placeholder="Naam en telefoonnummer voor noodgevallen"
+                    [formField]="profileForm.emergency_contact"
+                  />
+                </div>
+              }
+
+              <div class="d-flex justify-content-end pt-2">
+                <button type="submit" class="btn btn-primary fw-semibold" [disabled]="isSaving()">
+                  @if (isSaving()) {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    <span>Opslaan...</span>
+                  } @else {
+                    <span>Gegevens opslaan</span>
+                  }
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Rechter kolom: Datacenter Badge Card + Toegewezen Serverruimtes -->
+    @if (badge(); as activeBadge) {
+      <div class="col-12 col-lg-6 d-flex flex-column gap-4">
+        <section class="dc-card overflow-hidden" aria-label="Datacenter badgegegevens">
+          <div class="dc-badge-card-banner p-4 text-white">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+              <div>
+                <div class="text-uppercase small opacity-75 fw-semibold">Datacenter Toegangsbadge</div>
+                <div class="h4 fw-bold mb-0 font-monospace">{{ activeBadge.badge_code }}</div>
+              </div>
+
+              <span [class]="statusBadgeClass(activeBadge.status)">
+                {{ statusLabel(activeBadge.status) }}
+              </span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-3 small opacity-90">
+              <span>Organisatie: <strong>{{ profile()?.company_name || 'Onbekend' }}</strong></span>
+              <span>Type: <strong>{{ typeLabel(activeBadge.badge_type) }}</strong></span>
+            </div>
+          </div>
+
+          <div class="p-4">
+            <dl class="row g-2 small mb-0">
+              <dt class="col-5 text-muted-slate">Geldig vanaf</dt>
+              <dd class="col-7 mb-0 fw-semibold">{{ formatDateTime(activeBadge.valid_from) }}</dd>
+
+              <dt class="col-5 text-muted-slate">Geldig tot</dt>
+              <dd class="col-7 mb-0 fw-semibold">{{ formatDateTime(activeBadge.valid_until) }}</dd>
+
+              <dt class="col-5 text-muted-slate">Noodcontact</dt>
+              <dd class="col-7 mb-0">{{ activeBadge.emergency_contact || 'Niet opgegeven' }}</dd>
+            </dl>
+
+            @if (activeBadge.status !== 'active') {
+              <div class="alert alert-warning mt-3 mb-0 small" role="status">
+                Uw badge heeft momenteel status <strong>{{ statusLabel(activeBadge.status) }}</strong>.
+                Neem contact op met uw klantbeheerder of het NOC indien toegang vereist is.
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="dc-card overflow-hidden" aria-label="Toegewezen serverruimtes">
+          <div class="dc-card-header d-flex align-items-center justify-content-between">
+            <h2 class="h6 fw-bold mb-0">Toegewezen serverruimtes</h2>
+            <span class="badge text-bg-primary">{{ assignedRooms().length }}</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Datacenter</th>
+                  <th scope="col">Zaal</th>
+                  <th scope="col">Serverruimte</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (room of assignedRooms(); track room.id) {
+                  <tr>
+                    <td>{{ room.datacenter_name || 'Onbekend' }}</td>
+                    <td>{{ room.hall_name || 'Onbekend' }}</td>
+                    <td class="fw-semibold text-dark">{{ room.name }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3" class="text-center py-3 text-muted-slate small">
+                      Er zijn nog geen serverruimtes aan uw badge toegewezen.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    } @else if (isBadgeowner()) {
+      <div class="col-12 col-lg-6">
+        <div class="alert alert-info mb-0" role="status">
+          Er is momenteel geen fysieke datacenterbadge gekoppeld aan uw account.
+        </div>
+      </div>
+    }
+  </div>
+</div>
