@@ -67,6 +67,12 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function setInput(el: HTMLElement, selector: string, value: string): void {
+  const input = el.querySelector(selector) as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
 describe('ProfileComponent', () => {
   const originalFetch = globalThis.fetch;
 
@@ -104,10 +110,10 @@ describe('ProfileComponent', () => {
           phone: body['phone'] ?? null,
           badge: currentProfile.badge
             ? {
-                ...currentProfile.badge,
-                emergency_contact_name: body['emergency_contact_name'] ?? null,
-                emergency_contact_phone: body['emergency_contact_phone'] ?? null,
-              }
+              ...currentProfile.badge,
+              emergency_contact_name: body['emergency_contact_name'] ?? null,
+              emergency_contact_phone: body['emergency_contact_phone'] ?? null,
+            }
             : null,
         };
         return Promise.resolve(jsonResponse(currentProfile));
@@ -141,15 +147,17 @@ describe('ProfileComponent', () => {
     expect(el.querySelector('#profile-emergency-name')).not.toBeNull();
     expect(el.querySelector('#profile-emergency-phone')).not.toBeNull();
 
-    const phoneInput = el.querySelector('#profile-phone') as HTMLInputElement;
-    phoneInput.value = '+32470999888';
-    phoneInput.dispatchEvent(new Event('input'));
-    const emergencyPhoneInput = el.querySelector('#profile-emergency-phone') as HTMLInputElement;
-    emergencyPhoneInput.value = '+32470123456';
-    emergencyPhoneInput.dispatchEvent(new Event('input'));
+    setInput(el, '#profile-phone', '+32470999888');
+    setInput(el, '#profile-emergency-phone', '+32470123456');
     fixture.detectChanges();
 
-    el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const profileForm = el.querySelector(
+      '[data-testid="profile-form"]',
+    ) as HTMLFormElement;
+
+    profileForm.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -208,7 +216,13 @@ describe('ProfileComponent', () => {
     expect(el.textContent).not.toContain('Datacenter Toegangsbadge');
     expect(el.textContent).toContain('Wachtwoord wijzigen');
 
-    el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const profileForm = el.querySelector(
+      '[data-testid="profile-form"]',
+    ) as HTMLFormElement;
+
+    profileForm.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -220,14 +234,9 @@ describe('ProfileComponent', () => {
     expect('emergency_contact_phone' in body).toBe(false);
 
     // Client can also change password via PATCH /profile/password.
-    const setInput = (selector: string, value: string): void => {
-      const input = el.querySelector(selector) as HTMLInputElement;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-    };
-    setInput('#pwd-current', 'Client123!');
-    setInput('#pwd-new', 'ClientNieuw123!');
-    setInput('#pwd-confirm', 'ClientNieuw123!');
+    setInput(el, '#pwd-current', 'Client123!');
+    setInput(el, '#pwd-new', 'ClientNieuw123!');
+    setInput(el, '#pwd-confirm', 'ClientNieuw123!');
     fixture.detectChanges();
 
     const pwdForm = el.querySelector('[data-testid="password-change-form"]') as HTMLFormElement;
@@ -274,24 +283,19 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const setInput = (selector: string, value: string): void => {
-      const input = el.querySelector(selector) as HTMLInputElement;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-    };
 
     // Immediate validation feedback for mismatch & same password.
-    setInput('#pwd-current', 'Admin123!');
-    setInput('#pwd-new', 'Admin123!');
-    setInput('#pwd-confirm', 'Different123!');
+    setInput(el, '#pwd-current', 'Admin123!');
+    setInput(el, '#pwd-new', 'Admin123!');
+    setInput(el, '#pwd-confirm', 'Different123!');
     fixture.detectChanges();
     expect(el.textContent).toContain('Nieuw wachtwoord mag niet gelijk zijn aan het huidige wachtwoord.');
     expect(el.textContent).toContain('Wachtwoorden komen niet overeen.');
 
     // Wrong current password surfaces backend 400 error.
-    setInput('#pwd-current', 'WrongPass1!');
-    setInput('#pwd-new', 'NieuwPass123!');
-    setInput('#pwd-confirm', 'NieuwPass123!');
+    setInput(el, '#pwd-current', 'WrongPass1!');
+    setInput(el, '#pwd-new', 'NieuwPass123!');
+    setInput(el, '#pwd-confirm', 'NieuwPass123!');
     fixture.detectChanges();
 
     const pwdForm = el.querySelector('[data-testid="password-change-form"]') as HTMLFormElement;
@@ -301,7 +305,7 @@ describe('ProfileComponent', () => {
     expect(el.textContent).toContain('Huidig wachtwoord is incorrect.');
 
     // Valid current password succeeds and resets inputs.
-    setInput('#pwd-current', 'Admin123!');
+    setInput(el, '#pwd-current', 'Admin123!');
     fixture.detectChanges();
     pwdForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();

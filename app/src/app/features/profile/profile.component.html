@@ -55,7 +55,7 @@
           @if (service.loading() && !profile()) {
             <p class="text-muted-slate small mb-0">Profielgegevens worden geladen...</p>
           } @else {
-            <form [formRoot]="profileForm" class="d-flex flex-column gap-3">
+            <form [formRoot]="profileForm" class="d-flex flex-column gap-3" data-testid="profile-form">
               <div class="row g-3">
                 <div class="col-12 col-sm-6">
                   <label for="profile-first-name" class="form-label fw-semibold">Voornaam</label>

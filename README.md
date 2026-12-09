@@ -78,3 +78,4 @@ Beveiligde routes verwachten `Authorization: Bearer <JWT>`; scanner-routes verwa
 - **Edits I made to the code:**
   - Async logout() with promise and await in shell.component.ts and auth.service.spec.ts
   - In profile.component.ts profile state now comes directly from BadgeownerService and saveProfile() has a guaranteed finally block
+  - In profile.component.spec.ts, the test now finds the profile form with data-testid="profile-form" instead of relying on the first <form>.
