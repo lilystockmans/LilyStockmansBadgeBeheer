@@ -1,6 +1,36 @@
-api/.env
+# Environment secrets
 .env
+.env.*
+!.env.example
+!api/.env.example
+api/.env
+
+# Dependencies
 node_modules/
+
+# Build & Angular cache
 app/dist/
+app/out-tsc/
+app/.angular/
 .angular/
+
+# Testing & temp
+coverage/
+tmp/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS & Editors
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
