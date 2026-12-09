@@ -1,0 +1,94 @@
+.dc-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.dc-skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1060;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--dc-primary);
+  color: #ffffff;
+  border-radius: 0.375rem;
+}
+
+.dc-topbar {
+  background-color: var(--dc-surface);
+  border-color: var(--dc-border);
+  min-height: 3.75rem;
+}
+
+.dc-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background-color: var(--dc-slate-900);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.dc-sync-pill {
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--dc-border-subtle);
+  background-color: var(--dc-surface-muted);
+  color: var(--dc-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dc-meta-email {
+  font-size: 0.75rem;
+}
+
+.dc-shell-body {
+  display: flex;
+  flex: 1 1 auto;
+}
+
+.dc-sidebar {
+  background-color: var(--dc-surface);
+  border-color: var(--dc-border);
+}
+
+.dc-nav-link {
+  color: var(--dc-text);
+  font-weight: 500;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dc-nav-link:hover {
+  background-color: var(--dc-surface-muted);
+  color: var(--dc-primary);
+}
+
+.dc-nav-link.active {
+  background-color: var(--dc-primary-soft);
+  color: #1e3a8a;
+  font-weight: 600;
+}
+
+.dc-main {
+  min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+  .dc-sidebar {
+    display: none;
+    border-bottom: 1px solid var(--dc-border);
+  }
+
+  .dc-sidebar.dc-sidebar-open {
+    display: block;
+  }
+}

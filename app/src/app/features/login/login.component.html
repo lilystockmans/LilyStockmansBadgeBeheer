@@ -1,0 +1,113 @@
+<div class="dc-login-page d-flex align-items-center justify-content-center p-3 p-md-4">
+  <div class="dc-login-wrapper w-100">
+    <div class="dc-card overflow-hidden">
+      <div class="dc-card-header d-flex align-items-center gap-3">
+        <span class="dc-login-emblem" aria-hidden="true">DC</span>
+        <div>
+          <h1 class="h4 mb-0 fw-bold">DC BadgeBeheer</h1>
+          <p class="small text-muted-slate mb-0">Datacenter Toegangsbeheer</p>
+        </div>
+      </div>
+
+      <div class="p-4">
+        <h2 class="h5 fw-semibold mb-1">Aanmelden</h2>
+        <p class="small text-muted-slate mb-4">
+          Log in met uw persoonlijke datacenter-account om badges, ruimtes en logs te beheren.
+        </p>
+
+        @if (errorMessage()) {
+          <div class="alert alert-danger py-2 px-3 small" role="alert" aria-live="assertive">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <form [formRoot]="loginForm" class="d-flex flex-column gap-3">
+          <div>
+            <label for="login-email" class="form-label fw-semibold">E-mailadres</label>
+            <input
+              id="login-email"
+              type="email"
+              autocomplete="email"
+              class="form-control"
+              [class.is-invalid]="loginForm.email().touched() && loginForm.email().invalid()"
+              [formField]="loginForm.email"
+              placeholder="naam@dcbadge.be"
+              [attr.aria-invalid]="loginForm.email().touched() && loginForm.email().invalid()"
+              aria-describedby="login-email-error"
+            />
+            @if (loginForm.email().touched() && loginForm.email().errors().length) {
+              <div id="login-email-error" class="invalid-feedback d-block">
+                {{ loginForm.email().errors()[0].message }}
+              </div>
+            }
+          </div>
+
+          <div>
+            <label for="login-password" class="form-label fw-semibold">Wachtwoord</label>
+            <input
+              id="login-password"
+              type="password"
+              autocomplete="current-password"
+              class="form-control"
+              [class.is-invalid]="loginForm.password().touched() && loginForm.password().invalid()"
+              [formField]="loginForm.password"
+              placeholder="Voer uw wachtwoord in"
+              [attr.aria-invalid]="loginForm.password().touched() && loginForm.password().invalid()"
+              aria-describedby="login-password-error"
+            />
+            @if (loginForm.password().touched() && loginForm.password().errors().length) {
+              <div id="login-password-error" class="invalid-feedback d-block">
+                {{ loginForm.password().errors()[0].message }}
+              </div>
+            }
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary w-100 fw-semibold py-2 mt-1"
+            [disabled]="isSubmitting()"
+          >
+            @if (isSubmitting()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              <span>Bezig met inloggen...</span>
+            } @else {
+              <span>Inloggen</span>
+            }
+          </button>
+        </form>
+
+        <hr class="my-4" />
+
+        <div>
+          <button
+            type="button"
+            class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+            (click)="toggleDemoAccounts()"
+            [attr.aria-expanded]="showDemoAccounts()"
+            aria-controls="demo-accounts-panel"
+          >
+            @if (showDemoAccounts()) {
+              <span>Overzicht testaccounts verbergen</span>
+            } @else {
+              <span>Overzicht testaccounts tonen</span>
+            }
+          </button>
+
+          @if (showDemoAccounts()) {
+            <div id="demo-accounts-panel" class="mt-3 p-3 rounded border bg-light small">
+              <p class="fw-semibold mb-2 text-dark">Beschikbare rollen (zie backend-seed voor wachtwoorden):</p>
+              <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
+                @for (account of demoAccounts; track account.email) {
+                  <li class="d-flex justify-content-between gap-2 flex-wrap">
+                    <span class="text-muted-slate">{{ account.role }}</span>
+                    <code>{{ account.email }}</code>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

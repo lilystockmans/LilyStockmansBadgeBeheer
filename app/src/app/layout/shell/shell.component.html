@@ -1,0 +1,92 @@
+<a class="visually-hidden-focusable dc-skip-link" href="#dc-main-content">
+  Ga naar hoofdinhoud
+</a>
+
+<div class="dc-shell">
+  <header class="navbar navbar-expand-lg dc-topbar border-bottom sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm d-lg-none"
+          (click)="toggleNav()"
+          [attr.aria-expanded]="isNavOpen()"
+          aria-controls="dc-sidebar-nav"
+          aria-label="Navigatiemenu tonen of verbergen"
+        >
+          Menu
+        </button>
+
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-0" [routerLink]="auth.defaultRouteForRole()">
+          <span class="dc-brand-mark" aria-hidden="true">DC</span>
+          <span>DC BadgeBeheer</span>
+        </a>
+      </div>
+
+      <div class="d-flex align-items-center gap-3 ms-auto flex-wrap">
+        <div
+          class="dc-sync-pill d-none d-sm-inline-flex align-items-center gap-2"
+          aria-live="polite"
+          title="Automatische synchronisatie actief"
+        >
+          <span class="dc-live-dot" aria-hidden="true"></span>
+          <span>Live synchronisatie</span>
+        </div>
+
+        @if (auth.user(); as currentUser) {
+          <div class="d-flex align-items-center gap-2">
+            <div class="text-end d-none d-md-block lh-sm">
+              <div class="fw-semibold small text-dark">{{ fullName() }}</div>
+              <div class="text-muted-slate dc-meta-email">
+                {{ currentUser.email }}
+                @if (currentUser.company_name) {
+                  <span>· {{ currentUser.company_name }}</span>
+                }
+              </div>
+            </div>
+            <span class="dc-badge dc-badge-role">{{ roleLabel() }}</span>
+          </div>
+        }
+
+        <button type="button" class="btn btn-outline-danger btn-sm" (click)="logout()">
+          Uitloggen
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="dc-shell-body container-fluid px-0">
+    <div class="row g-0 flex-grow-1">
+      <nav
+        id="dc-sidebar-nav"
+        aria-label="Hoofdnavigatie"
+        class="col-lg-3 col-xl-2 dc-sidebar border-end"
+        [class.dc-sidebar-open]="isNavOpen()"
+      >
+        <div class="p-3">
+          <p class="text-uppercase text-muted-slate fw-bold small mb-2 px-2">Navigatie</p>
+          <ul class="nav flex-column gap-1">
+            @for (item of visibleNavItems(); track item.path) {
+              <li class="nav-item">
+                <a
+                  class="nav-link dc-nav-link"
+                  [routerLink]="item.path"
+                  routerLinkActive="active"
+                  (click)="closeNav()"
+                >
+                  {{ item.label }}
+                </a>
+              </li>
+            } @empty {
+              <li class="px-2 py-2 small text-muted-slate">Geen menu-items beschikbaar.</li>
+            }
+          </ul>
+        </div>
+      </nav>
+
+      <main id="dc-main-content" class="col-lg-9 col-xl-10 p-3 p-lg-4 dc-main">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+</div>
