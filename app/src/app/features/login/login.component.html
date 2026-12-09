@@ -65,7 +65,7 @@
           <button
             type="submit"
             class="btn btn-primary w-100 fw-semibold py-2 mt-1"
-            [disabled]="isSubmitting()"
+            [disabled]="isSubmitting() || loginForm().invalid()"
           >
             @if (isSubmitting()) {
               <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
