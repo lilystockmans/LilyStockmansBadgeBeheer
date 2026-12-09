@@ -24,49 +24,31 @@ export const routes: Routes = [
         path: 'badgeowners',
         canActivate: [roleGuard(['superadmin', 'noc_admin', 'security', 'client'])],
         loadComponent: () =>
-          import('./layout/placeholder/feature-placeholder.component').then(
-            (m) => m.FeaturePlaceholderComponent,
+          import('./features/badgeowners/badgeowners.component').then(
+            (m) => m.BadgeownersComponent,
           ),
-        data: {
-          title: 'Badgehouders',
-          description: 'Beheer en inspecteer badgehouders en toegewezen serverruimtes.',
-        },
       },
       {
         path: 'access-logs',
         canActivate: [roleGuard(['superadmin', 'noc_admin', 'security'])],
         loadComponent: () =>
-          import('./layout/placeholder/feature-placeholder.component').then(
-            (m) => m.FeaturePlaceholderComponent,
+          import('./features/access-logs/access-logs.component').then(
+            (m) => m.AccessLogsComponent,
           ),
-        data: {
-          title: 'Toegangslogs',
-          description: 'Overzicht van recente badge-scans en toegangscontroles.',
-        },
       },
       {
         path: 'clients',
         canActivate: [roleGuard(['superadmin', 'noc_admin'])],
         loadComponent: () =>
-          import('./layout/placeholder/feature-placeholder.component').then(
-            (m) => m.FeaturePlaceholderComponent,
-          ),
-        data: {
-          title: 'Clients & Gebruikers',
-          description: 'Beheer klantorganisaties en gebruikersaccounts.',
-        },
+          import('./features/clients/clients.component').then((m) => m.ClientsComponent),
       },
       {
         path: 'infrastructure',
         canActivate: [roleGuard(['superadmin', 'noc_admin', 'security'])],
         loadComponent: () =>
-          import('./layout/placeholder/feature-placeholder.component').then(
-            (m) => m.FeaturePlaceholderComponent,
+          import('./features/infrastructure/infrastructure.component').then(
+            (m) => m.InfrastructureComponent,
           ),
-        data: {
-          title: 'Infrastructuur',
-          description: 'Overzicht van datacenters, hallen en serverruimtes.',
-        },
       },
       {
         path: 'profile',
@@ -74,13 +56,7 @@ export const routes: Routes = [
           roleGuard(['superadmin', 'noc_admin', 'security', 'client', 'badgeowner']),
         ],
         loadComponent: () =>
-          import('./layout/placeholder/feature-placeholder.component').then(
-            (m) => m.FeaturePlaceholderComponent,
-          ),
-        data: {
-          title: 'Mijn Profiel',
-          description: 'Bekijk en bewerk uw persoonlijke contactgegevens en badge-status.',
-        },
+          import('./features/profile/profile.component').then((m) => m.ProfileComponent),
       },
     ],
   },
