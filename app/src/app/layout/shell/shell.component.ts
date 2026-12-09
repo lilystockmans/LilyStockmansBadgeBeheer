@@ -133,7 +133,7 @@ export class ShellComponent {
     this.isNavOpen.set(false);
   }
 
-  protected logout(): void {
-    this.auth.logout();
+  protected async logout(): Promise<void> {
+    await this.auth.logout();
   }
 }

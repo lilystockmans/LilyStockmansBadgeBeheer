@@ -83,9 +83,9 @@ export class AuthService {
   }
 
   /** Ends the current session and redirects the user back to `/login`. */
-  logout(): void {
+  async logout(): Promise<boolean> {
     this.clearSession();
-    void this.router.navigateByUrl('/login');
+    return this.router.navigateByUrl('/login');
   }
 
   /** Resolves the primary landing route appropriate for the given role. */

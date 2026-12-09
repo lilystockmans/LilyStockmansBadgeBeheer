@@ -71,7 +71,9 @@ Beveiligde routes verwachten `Authorization: Bearer <JWT>`; scanner-routes verwa
   1. *Architectuur & 3NF-schema*: multi-tenant datacenter badgemanagement met 5 rollen, `access_levels`, `datacenters -> halls -> serverrooms`, badges en fysieke scanner-auditlogs.
   2. *Express 5 REST API & RBAC*: `bcrypt`, JWT-auth, strikte tenant-isolatie voor `client`, rolrestricties voor `noc_admin`/`badgeowner` en `x-scanner-key` verificatie.
   3. *Angular 22 Signal Forms & Smart Polling*: Signals, `@angular/forms/signals`, `fetch`-client met `sessionStorage`, route guards en zichtbaarheidsbewuste polling.
-- **Concrete verbeteringen na review van AI-output:**
+- **Itterations na review van AI-output:**
   - **AccessLog DTO-uitlijning**: SQL-aliassen (`badge_code_scanned`, `badgeowner_first_name`) exact afgestemd op [`app/src/app/core/models.ts`](app/src/app/core/models.ts).
   - **Smart Polling i.p.v. WebSockets**: [`app/src/app/core/polling.ts`](app/src/app/core/polling.ts) gebruikt zichtbaarheidsbewuste polling met `Authorization: Bearer`-headers i.p.v. JWT's in WebSocket query-parameters.
   - **Schema-, validatie- & UX-aanscherpingen**: datacenteradres opgesplitst in losse velden, `valid_until` altijd verplicht gemaakt, noodcontact gesplitst in naam/telefoon met strikte invoer- en `badge_code`-validatie, zelfservice `PATCH /profile/password` voor alle rollen toegevoegd en het mobiele navigatiemenu sticky gemaakt.
+- **Edits I made to the code:**
+  - asynch logout() with promise and await in shell.component.ts and auth.service.spec.ts
