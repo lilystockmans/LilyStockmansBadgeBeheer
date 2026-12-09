@@ -1,0 +1,694 @@
+<div class="d-flex flex-column gap-4">
+  <header class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Infrastructuur &amp; Bedrijven</h1>
+      <p class="text-muted-slate mb-0">
+        @if (canEdit()) {
+          Beheer klantbedrijven, datacenters, zalen en serverruimtes.
+        } @else {
+          Alleen-lezen overzicht van de datacenterhiërarchie en toegewezen serverruimtes.
+        }
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      @if (!canEdit()) {
+        <span class="dc-badge dc-badge-expired">Alleen lezen</span>
+      }
+      @if (admin.lastUpdatedAt(); as updated) {
+        <span class="badge text-bg-light border text-muted-slate fw-normal">
+          Laatst bijgewerkt: {{ updated | date: 'HH:mm:ss' }}
+        </span>
+      }
+    </div>
+  </header>
+
+  @if (admin.error()) {
+    <div class="alert alert-danger mb-0" role="alert" aria-live="assertive">
+      {{ admin.error() }}
+    </div>
+  }
+
+  @if (feedbackMessage()) {
+    <div class="alert alert-success mb-0 d-flex justify-content-between align-items-center gap-2" role="status" aria-live="polite">
+      <span>{{ feedbackMessage() }}</span>
+      <button type="button" class="btn-close btn-sm" aria-label="Melding sluiten" (click)="feedbackMessage.set('')"></button>
+    </div>
+  }
+
+  @if (pendingDelete(); as target) {
+    <div class="alert alert-warning mb-0 d-flex flex-wrap justify-content-between align-items-center gap-3" role="alertdialog" aria-labelledby="infra-delete-title">
+      <div>
+        <strong id="infra-delete-title">Verwijderen bevestigen</strong>
+        <div class="small">
+          Weet u zeker dat u <strong>{{ target.label }}</strong> definitief wilt verwijderen?
+          Eventuele gekoppelde onderdelen kunnen ook worden verwijderd.
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="isDeleting()" (click)="cancelDelete()">
+          Annuleren
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" [disabled]="isDeleting()" (click)="confirmDelete()">
+          @if (isDeleting()) {
+            Bezig...
+          } @else {
+            Definitief verwijderen
+          }
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Summary counters -->
+  <section class="row g-3" aria-label="Samenvatting infrastructuur">
+    <div class="col-6 col-lg-3">
+      <div class="dc-card p-3 h-100">
+        <div class="small text-muted-slate">Bedrijven</div>
+        <div class="h4 fw-bold mb-0">{{ admin.companies().length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="dc-card p-3 h-100">
+        <div class="small text-muted-slate">Datacenters</div>
+        <div class="h4 fw-bold mb-0">{{ admin.datacenters().length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="dc-card p-3 h-100">
+        <div class="small text-muted-slate">Zalen</div>
+        <div class="h4 fw-bold mb-0">{{ admin.halls().length }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="dc-card p-3 h-100">
+        <div class="small text-muted-slate">Serverruimtes</div>
+        <div class="h4 fw-bold mb-0">{{ admin.serverrooms().length }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Navigation tabs -->
+  <ul class="nav nav-tabs dc-infra-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button
+        type="button"
+        role="tab"
+        class="nav-link"
+        [class.active]="activeTab() === 'hierarchy'"
+        [attr.aria-selected]="activeTab() === 'hierarchy'"
+        (click)="selectTab('hierarchy')"
+      >
+        Hiërarchie
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button
+        type="button"
+        role="tab"
+        class="nav-link"
+        [class.active]="activeTab() === 'companies'"
+        [attr.aria-selected]="activeTab() === 'companies'"
+        (click)="selectTab('companies')"
+      >
+        Bedrijven ({{ admin.companies().length }})
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button
+        type="button"
+        role="tab"
+        class="nav-link"
+        [class.active]="activeTab() === 'datacenters'"
+        [attr.aria-selected]="activeTab() === 'datacenters'"
+        (click)="selectTab('datacenters')"
+      >
+        Datacenters ({{ admin.datacenters().length }})
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button
+        type="button"
+        role="tab"
+        class="nav-link"
+        [class.active]="activeTab() === 'halls'"
+        [attr.aria-selected]="activeTab() === 'halls'"
+        (click)="selectTab('halls')"
+      >
+        Zalen ({{ admin.halls().length }})
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button
+        type="button"
+        role="tab"
+        class="nav-link"
+        [class.active]="activeTab() === 'serverrooms'"
+        [attr.aria-selected]="activeTab() === 'serverrooms'"
+        (click)="selectTab('serverrooms')"
+      >
+        Serverruimtes ({{ admin.serverrooms().length }})
+      </button>
+    </li>
+  </ul>
+
+  @if (formError()) {
+    <div class="alert alert-danger mb-0" role="alert" aria-live="assertive">
+      {{ formError() }}
+    </div>
+  }
+
+  <!-- Tab: Read-only hierarchy -->
+  @if (activeTab() === 'hierarchy') {
+    <section class="row g-3" aria-label="Datacenterhiërarchie">
+      @for (node of hierarchy(); track node.datacenter.id) {
+        <div class="col-12 col-lg-6">
+          <div class="dc-card h-100">
+            <div class="dc-card-header d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <h2 class="h6 fw-bold mb-0">{{ node.datacenter.name }}</h2>
+                <div class="small text-muted-slate">{{ node.datacenter.location }}</div>
+              </div>
+              <span class="dc-badge dc-badge-role">{{ node.halls.length }} zalen</span>
+            </div>
+
+            <div class="p-3 d-flex flex-column gap-3">
+              @for (hallNode of node.halls; track hallNode.hall.id) {
+                <div class="border rounded p-3 bg-light">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold">{{ hallNode.hall.name }}</span>
+                    <span class="small text-muted-slate">
+                      {{ hallNode.serverrooms.length }} ruimtes
+                    </span>
+                  </div>
+
+                  @if (hallNode.serverrooms.length > 0) {
+                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                      @for (room of hallNode.serverrooms; track room.id) {
+                        <li class="d-flex justify-content-between align-items-center bg-white border rounded px-2 py-1 small">
+                          <span class="fw-medium">{{ room.name }}</span>
+                          <span class="dc-badge dc-badge-active">{{ room.company_name }}</span>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="small text-muted-slate mb-0">Geen serverruimtes in deze zaal.</p>
+                  }
+                </div>
+              } @empty {
+                <p class="small text-muted-slate mb-0">Nog geen zalen in dit datacenter.</p>
+              }
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="col-12">
+          <div class="dc-card p-4 text-center text-muted-slate">
+            Geen datacenterinfrastructuur gevonden.
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Tab: Companies -->
+  @if (activeTab() === 'companies') {
+    <div class="row g-4">
+      @if (canEdit()) {
+        <div class="col-12 col-lg-4">
+          <section class="dc-card" aria-labelledby="company-form-heading">
+            <div class="dc-card-header d-flex justify-content-between align-items-center">
+              <h2 id="company-form-heading" class="h6 fw-bold mb-0">
+                @if (editingCompanyId() === null) {
+                  Bedrijf toevoegen
+                } @else {
+                  Bedrijf bewerken
+                }
+              </h2>
+              @if (editingCompanyId() !== null) {
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetCompanyForm()">
+                  Annuleren
+                </button>
+              }
+            </div>
+            <div class="p-3">
+              <form [formRoot]="companyForm" class="d-flex flex-column gap-3">
+                <div>
+                  <label for="company-name" class="form-label fw-semibold">Bedrijfsnaam</label>
+                  <input
+                    id="company-name"
+                    type="text"
+                    class="form-control"
+                    [formField]="companyForm.name"
+                    [class.is-invalid]="companyForm.name().touched() && companyForm.name().invalid()"
+                    placeholder="Bijv. CloudNova NV"
+                  />
+                  @if (companyForm.name().touched() && companyForm.name().errors().length) {
+                    <div class="invalid-feedback d-block">{{ companyForm.name().errors()[0].message }}</div>
+                  }
+                </div>
+                <div>
+                  <label for="company-email" class="form-label fw-semibold">Contact e-mail (optioneel)</label>
+                  <input
+                    id="company-email"
+                    type="email"
+                    class="form-control"
+                    [formField]="companyForm.contact_email"
+                    [class.is-invalid]="companyForm.contact_email().touched() && companyForm.contact_email().invalid()"
+                    placeholder="contact@bedrijf.be"
+                  />
+                  @if (companyForm.contact_email().touched() && companyForm.contact_email().errors().length) {
+                    <div class="invalid-feedback d-block">{{ companyForm.contact_email().errors()[0].message }}</div>
+                  }
+                </div>
+                <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                  @if (editingCompanyId() === null) {
+                    Bedrijf toevoegen
+                  } @else {
+                    Wijzigingen opslaan
+                  }
+                </button>
+              </form>
+            </div>
+          </section>
+        </div>
+      }
+
+      <div [class]="canEdit() ? 'col-12 col-lg-8' : 'col-12'">
+        <section class="dc-card" aria-label="Bedrijvenlijst">
+          <div class="dc-card-header fw-semibold">Bedrijven</div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Naam</th>
+                  <th scope="col">Contact e-mail</th>
+                  @if (canEdit()) {
+                    <th scope="col" class="text-end">Acties</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (company of admin.companies(); track company.id) {
+                  <tr>
+                    <td class="fw-semibold">{{ company.name }}</td>
+                    <td>{{ company.contact_email || '—' }}</td>
+                    @if (canEdit()) {
+                      <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                          <button type="button" class="btn btn-outline-primary btn-sm" (click)="startEditCompany(company)">
+                            Bewerken
+                          </button>
+                          <button type="button" class="btn btn-outline-danger btn-sm" (click)="requestDelete('companies', company.id, company.name)">
+                            Verwijderen
+                          </button>
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="canEdit() ? 3 : 2" class="text-center py-4 text-muted-slate">
+                      Nog geen bedrijven geregistreerd.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+
+  <!-- Tab: Datacenters -->
+  @if (activeTab() === 'datacenters') {
+    <div class="row g-4">
+      @if (canEdit()) {
+        <div class="col-12 col-lg-4">
+          <section class="dc-card" aria-labelledby="dc-form-heading">
+            <div class="dc-card-header d-flex justify-content-between align-items-center">
+              <h2 id="dc-form-heading" class="h6 fw-bold mb-0">
+                @if (editingDatacenterId() === null) {
+                  Datacenter toevoegen
+                } @else {
+                  Datacenter bewerken
+                }
+              </h2>
+              @if (editingDatacenterId() !== null) {
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetDatacenterForm()">
+                  Annuleren
+                </button>
+              }
+            </div>
+            <div class="p-3">
+              <form [formRoot]="datacenterForm" class="d-flex flex-column gap-3">
+                <div>
+                  <label for="dc-name" class="form-label fw-semibold">Naam</label>
+                  <input
+                    id="dc-name"
+                    type="text"
+                    class="form-control"
+                    [formField]="datacenterForm.name"
+                    [class.is-invalid]="datacenterForm.name().touched() && datacenterForm.name().invalid()"
+                    placeholder="Bijv. DC Brussel Noord"
+                  />
+                  @if (datacenterForm.name().touched() && datacenterForm.name().errors().length) {
+                    <div class="invalid-feedback d-block">{{ datacenterForm.name().errors()[0].message }}</div>
+                  }
+                </div>
+                <div>
+                  <label for="dc-location" class="form-label fw-semibold">Locatie</label>
+                  <input
+                    id="dc-location"
+                    type="text"
+                    class="form-control"
+                    [formField]="datacenterForm.location"
+                    [class.is-invalid]="datacenterForm.location().touched() && datacenterForm.location().invalid()"
+                    placeholder="Bijv. Brussel, Vilvoordelaan 12"
+                  />
+                  @if (datacenterForm.location().touched() && datacenterForm.location().errors().length) {
+                    <div class="invalid-feedback d-block">{{ datacenterForm.location().errors()[0].message }}</div>
+                  }
+                </div>
+                <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                  @if (editingDatacenterId() === null) {
+                    Datacenter toevoegen
+                  } @else {
+                    Wijzigingen opslaan
+                  }
+                </button>
+              </form>
+            </div>
+          </section>
+        </div>
+      }
+
+      <div [class]="canEdit() ? 'col-12 col-lg-8' : 'col-12'">
+        <section class="dc-card" aria-label="Datacenterslijst">
+          <div class="dc-card-header fw-semibold">Datacenters</div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Naam</th>
+                  <th scope="col">Locatie</th>
+                  @if (canEdit()) {
+                    <th scope="col" class="text-end">Acties</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (dc of admin.datacenters(); track dc.id) {
+                  <tr>
+                    <td class="fw-semibold">{{ dc.name }}</td>
+                    <td>{{ dc.location }}</td>
+                    @if (canEdit()) {
+                      <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                          <button type="button" class="btn btn-outline-primary btn-sm" (click)="startEditDatacenter(dc)">
+                            Bewerken
+                          </button>
+                          <button type="button" class="btn btn-outline-danger btn-sm" (click)="requestDelete('datacenters', dc.id, dc.name)">
+                            Verwijderen
+                          </button>
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="canEdit() ? 3 : 2" class="text-center py-4 text-muted-slate">
+                      Nog geen datacenters geregistreerd.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+
+  <!-- Tab: Halls -->
+  @if (activeTab() === 'halls') {
+    <div class="row g-4">
+      @if (canEdit()) {
+        <div class="col-12 col-lg-4">
+          <section class="dc-card" aria-labelledby="hall-form-heading">
+            <div class="dc-card-header d-flex justify-content-between align-items-center">
+              <h2 id="hall-form-heading" class="h6 fw-bold mb-0">
+                @if (editingHallId() === null) {
+                  Zaal toevoegen
+                } @else {
+                  Zaal bewerken
+                }
+              </h2>
+              @if (editingHallId() !== null) {
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetHallForm()">
+                  Annuleren
+                </button>
+              }
+            </div>
+            <div class="p-3">
+              @if (admin.datacenters().length === 0) {
+                <p class="small text-muted-slate mb-0">
+                  Maak eerst een datacenter aan voordat u een zaal toevoegt.
+                </p>
+              } @else {
+                <form [formRoot]="hallForm" class="d-flex flex-column gap-3">
+                  <div>
+                    <label for="hall-name" class="form-label fw-semibold">Zaalnaam</label>
+                    <input
+                      id="hall-name"
+                      type="text"
+                      class="form-control"
+                      [formField]="hallForm.name"
+                      [class.is-invalid]="hallForm.name().touched() && hallForm.name().invalid()"
+                      placeholder="Bijv. Zaal A"
+                    />
+                    @if (hallForm.name().touched() && hallForm.name().errors().length) {
+                      <div class="invalid-feedback d-block">{{ hallForm.name().errors()[0].message }}</div>
+                    }
+                  </div>
+                  <div>
+                    <label for="hall-datacenter" class="form-label fw-semibold">Datacenter</label>
+                    <select
+                      id="hall-datacenter"
+                      class="form-select"
+                      [formField]="hallForm.datacenter_id"
+                      [class.is-invalid]="hallForm.datacenter_id().touched() && hallForm.datacenter_id().invalid()"
+                    >
+                      <option value="">Kies een datacenter...</option>
+                      @for (dc of admin.datacenters(); track dc.id) {
+                        <option [value]="dc.id + ''">{{ dc.name }}</option>
+                      }
+                    </select>
+                    @if (hallForm.datacenter_id().touched() && hallForm.datacenter_id().errors().length) {
+                      <div class="invalid-feedback d-block">{{ hallForm.datacenter_id().errors()[0].message }}</div>
+                    }
+                  </div>
+                  <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                    @if (editingHallId() === null) {
+                      Zaal toevoegen
+                    } @else {
+                      Wijzigingen opslaan
+                    }
+                  </button>
+                </form>
+              }
+            </div>
+          </section>
+        </div>
+      }
+
+      <div [class]="canEdit() ? 'col-12 col-lg-8' : 'col-12'">
+        <section class="dc-card" aria-label="Zalenlijst">
+          <div class="dc-card-header fw-semibold">Zalen</div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Zaal</th>
+                  <th scope="col">Datacenter</th>
+                  @if (canEdit()) {
+                    <th scope="col" class="text-end">Acties</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (hall of admin.halls(); track hall.id) {
+                  <tr>
+                    <td class="fw-semibold">{{ hall.name }}</td>
+                    <td>{{ hall.datacenter_name || '—' }}</td>
+                    @if (canEdit()) {
+                      <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                          <button type="button" class="btn btn-outline-primary btn-sm" (click)="startEditHall(hall)">
+                            Bewerken
+                          </button>
+                          <button type="button" class="btn btn-outline-danger btn-sm" (click)="requestDelete('halls', hall.id, hall.name)">
+                            Verwijderen
+                          </button>
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="canEdit() ? 3 : 2" class="text-center py-4 text-muted-slate">
+                      Nog geen zalen geregistreerd.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+
+  <!-- Tab: Serverrooms -->
+  @if (activeTab() === 'serverrooms') {
+    <div class="row g-4">
+      @if (canEdit()) {
+        <div class="col-12 col-lg-4">
+          <section class="dc-card" aria-labelledby="room-form-heading">
+            <div class="dc-card-header d-flex justify-content-between align-items-center">
+              <h2 id="room-form-heading" class="h6 fw-bold mb-0">
+                @if (editingServerroomId() === null) {
+                  Serverruimte toevoegen
+                } @else {
+                  Serverruimte bewerken
+                }
+              </h2>
+              @if (editingServerroomId() !== null) {
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetServerroomForm()">
+                  Annuleren
+                </button>
+              }
+            </div>
+            <div class="p-3">
+              @if (admin.companies().length === 0 || admin.halls().length === 0) {
+                <p class="small text-muted-slate mb-0">
+                  Zorg dat er minstens één bedrijf en één zaal bestaan voordat u een serverruimte toevoegt.
+                </p>
+              } @else {
+                <form [formRoot]="serverroomForm" class="d-flex flex-column gap-3">
+                  <div>
+                    <label for="room-name" class="form-label fw-semibold">Naam serverruimte</label>
+                    <input
+                      id="room-name"
+                      type="text"
+                      class="form-control"
+                      [formField]="serverroomForm.name"
+                      [class.is-invalid]="serverroomForm.name().touched() && serverroomForm.name().invalid()"
+                      placeholder="Bijv. Kooi A1"
+                    />
+                    @if (serverroomForm.name().touched() && serverroomForm.name().errors().length) {
+                      <div class="invalid-feedback d-block">{{ serverroomForm.name().errors()[0].message }}</div>
+                    }
+                  </div>
+                  <div>
+                    <label for="room-company" class="form-label fw-semibold">Bedrijf</label>
+                    <select
+                      id="room-company"
+                      class="form-select"
+                      [formField]="serverroomForm.company_id"
+                      [class.is-invalid]="serverroomForm.company_id().touched() && serverroomForm.company_id().invalid()"
+                    >
+                      <option value="">Kies een bedrijf...</option>
+                      @for (company of admin.companies(); track company.id) {
+                        <option [value]="company.id + ''">{{ company.name }}</option>
+                      }
+                    </select>
+                    @if (serverroomForm.company_id().touched() && serverroomForm.company_id().errors().length) {
+                      <div class="invalid-feedback d-block">{{ serverroomForm.company_id().errors()[0].message }}</div>
+                    }
+                  </div>
+                  <div>
+                    <label for="room-hall" class="form-label fw-semibold">Zaal</label>
+                    <select
+                      id="room-hall"
+                      class="form-select"
+                      [formField]="serverroomForm.hall_id"
+                      [class.is-invalid]="serverroomForm.hall_id().touched() && serverroomForm.hall_id().invalid()"
+                    >
+                      <option value="">Kies een zaal...</option>
+                      @for (hall of admin.halls(); track hall.id) {
+                        <option [value]="hall.id + ''">
+                          {{ hall.datacenter_name ? hall.datacenter_name + ' — ' + hall.name : hall.name }}
+                        </option>
+                      }
+                    </select>
+                    @if (serverroomForm.hall_id().touched() && serverroomForm.hall_id().errors().length) {
+                      <div class="invalid-feedback d-block">{{ serverroomForm.hall_id().errors()[0].message }}</div>
+                    }
+                  </div>
+                  <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                    @if (editingServerroomId() === null) {
+                      Serverruimte toevoegen
+                    } @else {
+                      Wijzigingen opslaan
+                    }
+                  </button>
+                </form>
+              }
+            </div>
+          </section>
+        </div>
+      }
+
+      <div [class]="canEdit() ? 'col-12 col-lg-8' : 'col-12'">
+        <section class="dc-card" aria-label="Serverruimteslijst">
+          <div class="dc-card-header fw-semibold">Serverruimtes</div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Serverruimte</th>
+                  <th scope="col">Bedrijf</th>
+                  <th scope="col">Zaal</th>
+                  <th scope="col">Datacenter</th>
+                  @if (canEdit()) {
+                    <th scope="col" class="text-end">Acties</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (room of admin.serverrooms(); track room.id) {
+                  <tr>
+                    <td class="fw-semibold">{{ room.name }}</td>
+                    <td>{{ room.company_name || '—' }}</td>
+                    <td>{{ room.hall_name || '—' }}</td>
+                    <td>{{ room.datacenter_name || '—' }}</td>
+                    @if (canEdit()) {
+                      <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                          <button type="button" class="btn btn-outline-primary btn-sm" (click)="startEditServerroom(room)">
+                            Bewerken
+                          </button>
+                          <button type="button" class="btn btn-outline-danger btn-sm" (click)="requestDelete('serverrooms', room.id, room.name)">
+                            Verwijderen
+                          </button>
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="canEdit() ? 5 : 4" class="text-center py-4 text-muted-slate">
+                      Nog geen serverruimtes geregistreerd.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,158 @@
+<div class="d-flex flex-column gap-4">
+  <header class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Toegangslogs</h1>
+      <p class="text-muted-slate mb-0">
+        Live overzicht van alle badge-scans en deurverificaties per serverruimte.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="dc-live-pill d-inline-flex align-items-center gap-2" aria-live="polite">
+        <span class="dc-live-dot" aria-hidden="true"></span>
+        <span>Live (3 sec)</span>
+      </span>
+
+      @if (admin.lastUpdatedAt(); as updated) {
+        <span class="badge text-bg-light border text-muted-slate fw-normal">
+          Laatst bijgewerkt: {{ updated | date: 'HH:mm:ss' }}
+        </span>
+      }
+
+      <button type="button" class="btn btn-outline-primary btn-sm" (click)="refreshNow()">
+        Vernieuwen
+      </button>
+    </div>
+  </header>
+
+  @if (admin.error()) {
+    <div class="alert alert-danger mb-0" role="alert" aria-live="assertive">
+      {{ admin.error() }}
+    </div>
+  }
+
+  <!-- Live summary cards -->
+  <section class="row g-3" aria-label="Statistieken toegangslogs">
+    <div class="col-12 col-sm-4">
+      <div class="dc-card p-3 h-100">
+        <div class="small text-muted-slate">Totaal scans</div>
+        <div class="h3 fw-bold mb-0" data-testid="logs-total-count">{{ totalCount() }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4">
+      <div class="dc-card p-3 h-100 dc-stat-granted">
+        <div class="small text-muted-slate">Toegang verleend</div>
+        <div class="h3 fw-bold mb-0 text-success" data-testid="logs-granted-count">{{ grantedCount() }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4">
+      <div class="dc-card p-3 h-100 dc-stat-denied">
+        <div class="small text-muted-slate">Geweigerd</div>
+        <div class="h3 fw-bold mb-0 text-danger" data-testid="logs-denied-count">{{ deniedCount() }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filters + Audit table -->
+  <section class="dc-card" aria-label="Overzicht badge-scans">
+    <div class="dc-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <span class="fw-semibold">Scanregistraties</span>
+
+      <div class="d-flex flex-wrap gap-2 align-items-center dc-logs-filters">
+        <label for="logs-status-filter" class="visually-hidden">Filter op status</label>
+        <select
+          id="logs-status-filter"
+          class="form-select form-select-sm dc-filter-select"
+          [value]="statusFilter()"
+          (change)="updateStatusFilter($event)"
+        >
+          <option value="">Alle</option>
+          <option value="1">Toegang verleend</option>
+          <option value="0">Geweigerd</option>
+        </select>
+
+        <label for="logs-serverroom-filter" class="visually-hidden">Filter op serverruimte</label>
+        <select
+          id="logs-serverroom-filter"
+          class="form-select form-select-sm dc-filter-select"
+          [value]="serverroomFilter()"
+          (change)="updateServerroomFilter($event)"
+        >
+          <option value="">Alle serverruimtes</option>
+          @for (room of admin.serverrooms(); track room.id) {
+            <option [value]="room.id + ''">
+              {{ room.datacenter_name ? room.datacenter_name + ' — ' + room.name : room.name }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (admin.loading() && admin.accessLogs().length === 0) {
+      <div class="p-4 text-center text-muted-slate">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        <span>Toegangslogs laden...</span>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Tijdstip</th>
+              <th scope="col">Badgecode</th>
+              <th scope="col">Badgehouder</th>
+              <th scope="col">Bedrijf</th>
+              <th scope="col">Locatie</th>
+              <th scope="col">Status</th>
+              <th scope="col">Reden</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of admin.accessLogs(); track log.id) {
+              <tr>
+                <td class="text-nowrap small">
+                  {{ log.scanned_at | date: 'dd-MM-yyyy HH:mm:ss' }}
+                </td>
+                <td>
+                  <code>{{ log.badge_code_scanned }}</code>
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ badgeholderName(log) }}</div>
+                  @if (log.badgeowner_email) {
+                    <div class="small text-muted-slate">{{ log.badgeowner_email }}</div>
+                  }
+                </td>
+                <td>{{ log.company_name || '—' }}</td>
+                <td>
+                  <div class="fw-medium">{{ log.serverroom_name || '—' }}</div>
+                  @if (log.datacenter_name || log.hall_name) {
+                    <div class="small text-muted-slate">
+                      {{ log.datacenter_name }}
+                      @if (log.hall_name) {
+                        <span>· {{ log.hall_name }}</span>
+                      }
+                    </div>
+                  }
+                </td>
+                <td>
+                  @if (isGranted(log)) {
+                    <span class="dc-badge dc-badge-active">Toegang verleend</span>
+                  } @else {
+                    <span class="dc-badge dc-badge-revoked">Geweigerd</span>
+                  }
+                </td>
+                <td class="small">{{ log.reason }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center py-4 text-muted-slate">
+                  Geen toegangslogs gevonden voor de geselecteerde filters.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
