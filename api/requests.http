@@ -125,7 +125,11 @@ Content-Type: application/json
 
 {
   "name": "DC-Gent-03",
-  "location": "Gent, Technologiepark 88"
+  "street": "Technologiepark",
+  "house_number": "88",
+  "postal_code": "9052",
+  "city": "Gent",
+  "country": "België"
 }
 
 ### Datacenter bijwerken (enkel superadmin -> 200)
@@ -134,7 +138,8 @@ Authorization: Bearer {{superadminToken}}
 Content-Type: application/json
 
 {
-  "location": "Gent, Technologiepark-Zwijnaarde 88"
+  "street": "Technologiepark-Zwijnaarde",
+  "house_number": "88A"
 }
 
 ### Datacenter verwijderen (enkel superadmin -> 204)
@@ -258,7 +263,7 @@ Authorization: Bearer {{clientToken}}
 GET {{baseUrl}}/badgeowners/1
 Authorization: Bearer {{clientToken}}
 
-### Permanente badgehouder aanmaken (client voor eigen bedrijf -> 201)
+### Permanente badgehouder aanmaken (valid_until altijd verplicht -> 201)
 # @name createBadgeownerPerm
 POST {{baseUrl}}/badgeowners
 Authorization: Bearer {{clientToken}}
@@ -273,7 +278,9 @@ Content-Type: application/json
   "badge_code": "BADGE-CN-101",
   "badge_type": "permanent",
   "status": "active",
-  "emergency_contact": "+32 470 99 00 01",
+  "valid_until": "2027-12-31T23:59:59Z",
+  "emergency_contact_name": "An De Smet",
+  "emergency_contact_phone": "+32 470 99 00 01",
   "serverroom_ids": [1, 2]
 }
 
@@ -295,7 +302,8 @@ Content-Type: application/json
   "status": "active",
   "valid_from": "2026-12-01T08:00:00Z",
   "valid_until": "2027-12-31T18:00:00Z",
-  "emergency_contact": "+32 471 99 00 02",
+  "emergency_contact_name": "Karel Wouters",
+  "emergency_contact_phone": "+32 471 99 00 02",
   "serverroom_ids": [1]
 }
 
@@ -325,14 +333,26 @@ Authorization: Bearer {{nocToken}}
 GET {{baseUrl}}/profile
 Authorization: Bearer {{badgeownerToken}}
 
-### Eigen contactgegevens bijwerken (toegestaan: first_name, last_name, email, phone, emergency_contact)
+### Eigen contactgegevens bijwerken (toegestaan: first_name, last_name, email, phone, emergency_contact_name, emergency_contact_phone)
 PATCH {{baseUrl}}/profile
 Authorization: Bearer {{badgeownerToken}}
 Content-Type: application/json
 
 {
   "phone": "+32 475 11 22 99",
-  "emergency_contact": "+32 475 99 88 77"
+  "emergency_contact_name": "Marie Peeters",
+  "emergency_contact_phone": "+32 475 99 88 77"
+}
+
+### Eigen wachtwoord wijzigen (alle rollen; retourneert 400 bij fout current_password)
+PATCH {{baseUrl}}/profile/password
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "current_password": "Admin123!",
+  "new_password": "NewAdmin123!",
+  "confirm_password": "NewAdmin123!"
 }
 
 ### ============================================================================

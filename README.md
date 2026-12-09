@@ -103,14 +103,15 @@ Alle beveiligde gebruikersendpoints verwachten de header `Authorization: Bearer 
 | `GET` | `/auth/me` | `Bearer JWT` (alle rollen) | `-` | `200`, `401`, `404` |
 | `GET` | `/roles` | `Bearer JWT` (alle rollen) | `-` | `200`, `401` |
 | `GET` | `/profile` | `Bearer JWT` (alle rollen) | `-` | `200`, `401`, `404` |
-| `PATCH` | `/profile` | `Bearer JWT` (alle rollen; `emergency_contact` enkel `badgeowner`) | `{ "first_name"?, "last_name"?, "email"?, "phone"?, "emergency_contact"? }` | `200`, `400`, `401`, `403`, `409` |
+| `PATCH` | `/profile` | `Bearer JWT` (alle rollen; `emergency_contact_*` enkel `badgeowner`) | `{ "first_name"?, "last_name"?, "email"?, "phone"?, "emergency_contact_name"?, "emergency_contact_phone"? }` | `200`, `400`, `401`, `403`, `409` |
+| `PATCH` | `/profile/password` | `Bearer JWT` (alle rollen) | `{ "current_password", "new_password", "confirm_password"? }` | `200`, `400`, `401`, `404` |
 | `GET` | `/companies` | `Bearer JWT` (alle rollen; `client`/`badgeowner` enkel eigen bedrijf) | `-` | `200`, `401` |
 | `POST` | `/companies` | `Bearer JWT` (`superadmin`) | `{ "name", "contact_email"? }` | `201`, `400`, `401`, `403`, `409` |
 | `PATCH` | `/companies/:id` | `Bearer JWT` (`superadmin`) | `{ "name"?, "contact_email"? }` | `200`, `400`, `401`, `403`, `404`, `409` |
 | `DELETE` | `/companies/:id` | `Bearer JWT` (`superadmin`) | `-` | `204`, `400`, `401`, `403`, `404`, `409` |
 | `GET` | `/datacenters` | `Bearer JWT` (alle rollen) | `-` | `200`, `401` |
-| `POST` | `/datacenters` | `Bearer JWT` (`superadmin`) | `{ "name", "location" }` | `201`, `400`, `401`, `403`, `409` |
-| `PATCH` | `/datacenters/:id` | `Bearer JWT` (`superadmin`) | `{ "name"?, "location"? }` | `200`, `400`, `401`, `403`, `404`, `409` |
+| `POST` | `/datacenters` | `Bearer JWT` (`superadmin`) | `{ "name", "street", "house_number", "postal_code", "city", "country" }` | `201`, `400`, `401`, `403`, `409` |
+| `PATCH` | `/datacenters/:id` | `Bearer JWT` (`superadmin`) | `{ "name"?, "street"?, "house_number"?, "postal_code"?, "city"?, "country"? }` | `200`, `400`, `401`, `403`, `404`, `409` |
 | `DELETE` | `/datacenters/:id` | `Bearer JWT` (`superadmin`) | `-` | `204`, `400`, `401`, `403`, `404`, `409` |
 | `GET` | `/halls` | `Bearer JWT` (alle rollen; query `?datacenter_id=`) | `-` | `200`, `400`, `401` |
 | `POST` | `/halls` | `Bearer JWT` (`superadmin`) | `{ "name", "datacenter_id" }` | `201`, `400`, `401`, `403`, `404`, `409` |
@@ -126,8 +127,8 @@ Alle beveiligde gebruikersendpoints verwachten de header `Authorization: Bearer 
 | `DELETE` | `/users/:id` | `Bearer JWT` (`superadmin`, `noc_admin` enkel `client`; niet zelf) | `-` | `204`, `400`, `401`, `403`, `404`, `409` |
 | `GET` | `/badgeowners` | `Bearer JWT` (`superadmin`, `noc_admin`, `security`, `client` eigen bedrijf; queries `?company_id=&status=&badge_type=&search=`) | `-` | `200`, `400`, `401`, `403` |
 | `GET` | `/badgeowners/:id` | `Bearer JWT` (`superadmin`, `noc_admin`, `security`, `client` eigen bedrijf) | `-` | `200`, `400`, `401`, `403`, `404` |
-| `POST` | `/badgeowners` | `Bearer JWT` (`superadmin`, `noc_admin`, `client` eigen bedrijf & ruimtes) | `{ "email", "password", "first_name", "last_name", "phone"?, "company_id"?, "badge_code", "badge_type"?, "status"?, "valid_from"?, "valid_until"?, "emergency_contact"?, "serverroom_ids"? }` | `201`, `400`, `401`, `403`, `404`, `409` |
-| `PATCH` | `/badgeowners/:id` | `Bearer JWT` (`superadmin`, `noc_admin`, `client` eigen bedrijf) | `{ "email"?, "password"?, "first_name"?, "last_name"?, "phone"?, "company_id"?, "is_active"?, "badge_code"?, "badge_type"?, "status"?, "valid_from"?, "valid_until"?, "emergency_contact"?, "serverroom_ids"? }` | `200`, `400`, `401`, `403`, `404`, `409` |
+| `POST` | `/badgeowners` | `Bearer JWT` (`superadmin`, `noc_admin`, `client` eigen bedrijf & ruimtes) | `{ "email", "password", "first_name", "last_name", "phone"?, "company_id"?, "badge_code", "badge_type"?, "status"?, "valid_from"?, "valid_until", "emergency_contact_name"?, "emergency_contact_phone"?, "serverroom_ids"? }` | `201`, `400`, `401`, `403`, `404`, `409` |
+| `PATCH` | `/badgeowners/:id` | `Bearer JWT` (`superadmin`, `noc_admin`, `client` eigen bedrijf) | `{ "email"?, "password"?, "first_name"?, "last_name"?, "phone"?, "company_id"?, "is_active"?, "badge_code"?, "badge_type"?, "status"?, "valid_from"?, "valid_until"?, "emergency_contact_name"?, "emergency_contact_phone"?, "serverroom_ids"? }` | `200`, `400`, `401`, `403`, `404`, `409` |
 | `DELETE` | `/badgeowners/:id` | `Bearer JWT` (`superadmin`, `noc_admin`, `client` eigen bedrijf) | `-` | `204`, `400`, `401`, `403`, `404` |
 | `GET` | `/access-logs` | `Bearer JWT` (`superadmin`, `noc_admin`, `security`; queries `?granted=0\|1&serverroom_id=&limit=`) | `-` | `200`, `400`, `401`, `403` |
 | `POST` | `/scanner/verify` | Header `x-scanner-key` (`SCANNER_API_KEY`) | `{ "badge_code", "serverroom_id" }` | `200`, `400`, `401`, `404` |
