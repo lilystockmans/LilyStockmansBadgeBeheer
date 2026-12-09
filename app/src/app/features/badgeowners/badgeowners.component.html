@@ -1,0 +1,672 @@
+<div class="d-flex flex-column gap-4">
+  <!-- Paginakop + primaire actie -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Badgehouders</h1>
+      <p class="text-muted-slate small mb-0">
+        @if (isReadOnly()) {
+          Alleen-lezen overzicht van actieve datacenterbadges, geldigheid en toegangsrechten.
+        } @else if (!canSelectCompany()) {
+          Beheer de permanente en tijdelijke badges en serverruimtes van uw eigen organisatie.
+        } @else {
+          Beheer datacenterbadgehouders, badgestatussen en toegewezen serverruimtes.
+        }
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="d-inline-flex align-items-center gap-2 small text-muted-slate">
+        <span class="dc-live-dot" aria-hidden="true"></span>
+        <span>Bijgewerkt: {{ formatSyncTime(service.lastUpdatedAt()) }}</span>
+      </div>
+
+      @if (canManage()) {
+        <button type="button" class="btn btn-primary fw-semibold" (click)="openCreateForm()">
+          + Nieuwe badgehouder
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Feedback-meldingen -->
+  @if (feedbackSuccess()) {
+    <div class="alert alert-success alert-dismissible fade show mb-0" role="status" aria-live="polite">
+      {{ feedbackSuccess() }}
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Melding sluiten"
+        (click)="feedbackSuccess.set(null)"
+      ></button>
+    </div>
+  }
+
+  @if (feedbackError() || service.error()) {
+    <div class="alert alert-danger mb-0" role="alert" aria-live="assertive">
+      {{ feedbackError() || service.error() }}
+    </div>
+  }
+
+  <!-- Zoek- en filterbalk -->
+  <section class="dc-card p-3" aria-label="Filters voor badgehouders">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-4 col-lg-4">
+        <label for="filter-search" class="form-label small fw-semibold mb-1">Zoeken</label>
+        <input
+          id="filter-search"
+          type="search"
+          class="form-control"
+          placeholder="Naam, e-mailadres of badgecode..."
+          [value]="searchFilter()"
+          (input)="searchFilter.set(readTargetValue($event))"
+          (keydown.enter)="applyFilters()"
+        />
+      </div>
+
+      @if (canSelectCompany()) {
+        <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+          <label for="filter-company" class="form-label small fw-semibold mb-1">Bedrijf</label>
+          <select
+            id="filter-company"
+            class="form-select"
+            [value]="companyFilter()"
+            (change)="companyFilter.set(readTargetValue($event)); applyFilters()"
+          >
+            <option value="">Alle bedrijven</option>
+            @for (company of service.companies(); track company.id) {
+              <option [value]="company.id">{{ company.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="col-6 col-sm-3 col-md-2 col-lg-2">
+        <label for="filter-status" class="form-label small fw-semibold mb-1">Status</label>
+        <select
+          id="filter-status"
+          class="form-select"
+          [value]="statusFilter()"
+          (change)="onStatusFilterChange($event)"
+        >
+          <option value="">Alle statussen</option>
+          @for (status of statusOptions; track status) {
+            <option [value]="status">{{ statusLabel(status) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-sm-3 col-md-2 col-lg-2">
+        <label for="filter-type" class="form-label small fw-semibold mb-1">Badgetype</label>
+        <select
+          id="filter-type"
+          class="form-select"
+          [value]="typeFilter()"
+          (change)="onTypeFilterChange($event)"
+        >
+          <option value="">Alle types</option>
+          @for (type of typeOptions; track type) {
+            <option [value]="type">{{ typeLabel(type) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12 col-lg-2 d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary w-100" (click)="applyFilters()">
+          Filteren
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="resetFilters()">
+          Reset
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Create / Edit formulierpaneel -->
+  @if (formMode() !== 'closed' && canManage()) {
+    <section class="dc-card overflow-hidden" aria-label="Formulier badgehouder">
+      <div class="dc-card-header d-flex align-items-center justify-content-between gap-2">
+        <div>
+          <h2 class="h5 fw-bold mb-0">
+            @if (formMode() === 'create') {
+              Nieuwe badgehouder aanmaken
+            } @else {
+              Badgehouder bewerken: {{ editingBadgeowner()?.first_name }}
+              {{ editingBadgeowner()?.last_name }}
+            }
+          </h2>
+          <p class="small text-muted-slate mb-0">
+            Vul de gebruikersgegevens, badge-instellingen en toegankelijke serverruimtes in.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Formulier sluiten"
+          (click)="closeForm()"
+        ></button>
+      </div>
+
+      <div class="p-4">
+        @if (formError()) {
+          <div class="alert alert-danger mb-3" role="alert" aria-live="assertive">
+            {{ formError() }}
+          </div>
+        }
+
+        <form [formRoot]="badgeForm" class="d-flex flex-column gap-4">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="bo-first-name" class="form-label fw-semibold">Voornaam</label>
+              <input
+                id="bo-first-name"
+                type="text"
+                class="form-control"
+                [formField]="badgeForm.first_name"
+                [class.is-invalid]="badgeForm.first_name().touched() && badgeForm.first_name().invalid()"
+                [attr.aria-invalid]="badgeForm.first_name().touched() && badgeForm.first_name().invalid()"
+                aria-describedby="bo-first-name-err"
+              />
+              @if (badgeForm.first_name().touched() && badgeForm.first_name().errors().length) {
+                <div id="bo-first-name-err" class="invalid-feedback d-block">
+                  {{ badgeForm.first_name().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="bo-last-name" class="form-label fw-semibold">Achternaam</label>
+              <input
+                id="bo-last-name"
+                type="text"
+                class="form-control"
+                [formField]="badgeForm.last_name"
+                [class.is-invalid]="badgeForm.last_name().touched() && badgeForm.last_name().invalid()"
+                [attr.aria-invalid]="badgeForm.last_name().touched() && badgeForm.last_name().invalid()"
+                aria-describedby="bo-last-name-err"
+              />
+              @if (badgeForm.last_name().touched() && badgeForm.last_name().errors().length) {
+                <div id="bo-last-name-err" class="invalid-feedback d-block">
+                  {{ badgeForm.last_name().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="bo-email" class="form-label fw-semibold">E-mailadres</label>
+              <input
+                id="bo-email"
+                type="email"
+                class="form-control"
+                [formField]="badgeForm.email"
+                [class.is-invalid]="badgeForm.email().touched() && badgeForm.email().invalid()"
+                [attr.aria-invalid]="badgeForm.email().touched() && badgeForm.email().invalid()"
+                aria-describedby="bo-email-err"
+              />
+              @if (badgeForm.email().touched() && badgeForm.email().errors().length) {
+                <div id="bo-email-err" class="invalid-feedback d-block">
+                  {{ badgeForm.email().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="bo-phone" class="form-label fw-semibold">Telefoonnummer</label>
+              <input
+                id="bo-phone"
+                type="tel"
+                class="form-control"
+                placeholder="+32 ..."
+                [formField]="badgeForm.phone"
+              />
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="bo-password" class="form-label fw-semibold">
+                Wachtwoord
+                @if (formMode() === 'edit') {
+                  <span class="text-muted-slate fw-normal small">(optioneel bij bewerken)</span>
+                }
+              </label>
+              <input
+                id="bo-password"
+                type="password"
+                autocomplete="new-password"
+                class="form-control"
+                [formField]="badgeForm.password"
+                [class.is-invalid]="badgeForm.password().touched() && badgeForm.password().invalid()"
+                [attr.aria-invalid]="badgeForm.password().touched() && badgeForm.password().invalid()"
+                aria-describedby="bo-password-err"
+              />
+              @if (badgeForm.password().touched() && badgeForm.password().errors().length) {
+                <div id="bo-password-err" class="invalid-feedback d-block">
+                  {{ badgeForm.password().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            @if (canSelectCompany()) {
+              <div class="col-12 col-md-6">
+                <label for="bo-company" class="form-label fw-semibold">Bedrijf</label>
+                <select
+                  id="bo-company"
+                  class="form-select"
+                  [formField]="badgeForm.company_id"
+                  (change)="onCompanySelectionChange()"
+                  [class.is-invalid]="badgeForm.company_id().touched() && badgeForm.company_id().invalid()"
+                  [attr.aria-invalid]="badgeForm.company_id().touched() && badgeForm.company_id().invalid()"
+                  aria-describedby="bo-company-err"
+                >
+                  <option value="">Kies een bedrijf...</option>
+                  @for (company of service.companies(); track company.id) {
+                    <option [value]="company.id">{{ company.name }}</option>
+                  }
+                </select>
+                @if (badgeForm.company_id().touched() && badgeForm.company_id().errors().length) {
+                  <div id="bo-company-err" class="invalid-feedback d-block">
+                    {{ badgeForm.company_id().errors()[0].message }}
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="col-12 col-md-4">
+              <label for="bo-badge-code" class="form-label fw-semibold">Badgecode</label>
+              <input
+                id="bo-badge-code"
+                type="text"
+                class="form-control font-monospace"
+                placeholder="bv. CN-2026-004"
+                [formField]="badgeForm.badge_code"
+                [class.is-invalid]="badgeForm.badge_code().touched() && badgeForm.badge_code().invalid()"
+                [attr.aria-invalid]="badgeForm.badge_code().touched() && badgeForm.badge_code().invalid()"
+                aria-describedby="bo-badge-code-err"
+              />
+              @if (badgeForm.badge_code().touched() && badgeForm.badge_code().errors().length) {
+                <div id="bo-badge-code-err" class="invalid-feedback d-block">
+                  {{ badgeForm.badge_code().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-4">
+              <label for="bo-badge-type" class="form-label fw-semibold">Badgetype</label>
+              <select id="bo-badge-type" class="form-select" [formField]="badgeForm.badge_type">
+                @for (type of typeOptions; track type) {
+                  <option [value]="type">{{ typeLabel(type) }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-12 col-sm-6 col-md-4">
+              <label for="bo-status" class="form-label fw-semibold">Status</label>
+              <select id="bo-status" class="form-select" [formField]="badgeForm.status">
+                @for (status of statusOptions; track status) {
+                  <option [value]="status">{{ statusLabel(status) }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <label for="bo-valid-from" class="form-label fw-semibold">Geldig vanaf</label>
+              <input
+                id="bo-valid-from"
+                type="datetime-local"
+                class="form-control"
+                [formField]="badgeForm.valid_from"
+                [class.is-invalid]="badgeForm.valid_from().touched() && badgeForm.valid_from().invalid()"
+                [attr.aria-invalid]="badgeForm.valid_from().touched() && badgeForm.valid_from().invalid()"
+                aria-describedby="bo-valid-from-err"
+              />
+              @if (badgeForm.valid_from().touched() && badgeForm.valid_from().errors().length) {
+                <div id="bo-valid-from-err" class="invalid-feedback d-block">
+                  {{ badgeForm.valid_from().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-md-4">
+              <label for="bo-valid-until" class="form-label fw-semibold">
+                Geldig tot
+                @if (formModel().badge_type === 'temporary') {
+                  <span class="text-danger">*</span>
+                } @else {
+                  <span class="text-muted-slate fw-normal small">(optioneel)</span>
+                }
+              </label>
+              <input
+                id="bo-valid-until"
+                type="datetime-local"
+                class="form-control"
+                [formField]="badgeForm.valid_until"
+                [class.is-invalid]="badgeForm.valid_until().touched() && badgeForm.valid_until().invalid()"
+                [attr.aria-invalid]="badgeForm.valid_until().touched() && badgeForm.valid_until().invalid()"
+                aria-describedby="bo-valid-until-err"
+              />
+              @if (badgeForm.valid_until().touched() && badgeForm.valid_until().errors().length) {
+                <div id="bo-valid-until-err" class="invalid-feedback d-block">
+                  {{ badgeForm.valid_until().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-md-4">
+              <label for="bo-emergency" class="form-label fw-semibold">Noodcontact</label>
+              <input
+                id="bo-emergency"
+                type="text"
+                class="form-control"
+                placeholder="Naam en telefoonnummer"
+                [formField]="badgeForm.emergency_contact"
+              />
+            </div>
+          </div>
+
+          <!-- Serverruimtes gegroepeerd per Datacenter > Zaal > Serverruimte -->
+          <div class="border rounded p-3 bg-light">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div>
+                <h3 class="h6 fw-bold mb-0">Toegankelijke serverruimtes</h3>
+                <p class="small text-muted-slate mb-0">
+                  Selecteer per datacenter en zaal welke serverruimtes deze badge mag openen.
+                </p>
+              </div>
+              <span class="badge text-bg-primary">
+                {{ selectedRoomIds().length }} geselecteerd
+              </span>
+            </div>
+
+            @if (activeCompanyIdForForm() === null) {
+              <p class="small text-muted-slate mb-0">
+                Selecteer eerst een bedrijf om beschikbare serverruimtes te tonen.
+              </p>
+            } @else if (groupedServerrooms().length === 0) {
+              <p class="small text-muted-slate mb-0">
+                Geen serverruimtes gevonden voor dit bedrijf.
+              </p>
+            } @else {
+              <div class="row g-3">
+                @for (dc of groupedServerrooms(); track dc.datacenterName) {
+                  <div class="col-12 col-lg-6">
+                    <div class="bg-white border rounded p-3 h-100">
+                      <div class="fw-bold text-dark mb-2">{{ dc.datacenterName }}</div>
+
+                      <div class="d-flex flex-column gap-3">
+                        @for (hall of dc.halls; track hall.hallName) {
+                          <div>
+                            <div class="small fw-semibold text-muted-slate text-uppercase mb-1">
+                              Zaal: {{ hall.hallName }}
+                            </div>
+                            <div class="d-flex flex-column gap-1 ps-1">
+                              @for (room of hall.rooms; track room.id) {
+                                <div class="form-check">
+                                  <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    [id]="'room-check-' + room.id"
+                                    [checked]="isRoomSelected(room.id)"
+                                    (change)="toggleRoom(room.id)"
+                                  />
+                                  <label class="form-check-label" [for]="'room-check-' + room.id">
+                                    {{ room.name }}
+                                  </label>
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">
+              Annuleren
+            </button>
+            <button type="submit" class="btn btn-primary fw-semibold" [disabled]="isSubmitting()">
+              @if (isSubmitting()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                <span>Bezig met opslaan...</span>
+              } @else if (formMode() === 'create') {
+                <span>Badgehouder aanmaken</span>
+              } @else {
+                <span>Wijzigingen opslaan</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  }
+
+  <!-- Hoofdtabel + inspectiepaneel -->
+  <div class="row g-4">
+    <div [class]="inspectedBadgeowner() ? 'col-12 col-xl-8' : 'col-12'">
+      <section class="dc-card overflow-hidden" aria-label="Overzicht badgehouders">
+        <div class="dc-card-header d-flex align-items-center justify-content-between">
+          <h2 class="h6 fw-bold mb-0">
+            Overzicht ({{ service.badgeowners().length }})
+          </h2>
+          @if (service.loading()) {
+            <span class="small text-muted-slate">Laden...</span>
+          }
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Badgehouder</th>
+                <th scope="col">Badgecode</th>
+                @if (canSelectCompany()) {
+                  <th scope="col">Bedrijf</th>
+                }
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col">Geldigheid</th>
+                <th scope="col">Ruimtes</th>
+                <th scope="col" class="text-end">Acties</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of service.badgeowners(); track item.id) {
+                <tr [class.table-active]="inspectedBadgeowner()?.id === item.id">
+                  <td>
+                    <div class="fw-semibold text-dark">
+                      {{ item.first_name }} {{ item.last_name }}
+                    </div>
+                    <div class="small text-muted-slate">{{ item.email }}</div>
+                  </td>
+
+                  <td>
+                    <code class="dc-code-pill">{{ item.badge_code }}</code>
+                  </td>
+
+                  @if (canSelectCompany()) {
+                    <td>{{ item.company_name || 'Onbekend' }}</td>
+                  }
+
+                  <td>
+                    <span class="badge text-bg-light border text-dark">
+                      {{ typeLabel(item.badge_type) }}
+                    </span>
+                  </td>
+
+                  <td>
+                    @if (canManage()) {
+                      <div class="d-flex align-items-center gap-2">
+                        <span [class]="statusBadgeClass(item.status)">
+                          {{ statusLabel(item.status) }}
+                        </span>
+                        <select
+                          class="form-select form-select-sm dc-status-select"
+                          [attr.aria-label]="'Status wijzigen voor ' + item.first_name + ' ' + item.last_name"
+                          [value]="item.status"
+                          [disabled]="statusUpdatingId() === item.id"
+                          (change)="onQuickStatusChange(item, readTargetValue($event))"
+                        >
+                          @for (status of statusOptions; track status) {
+                            <option [value]="status">{{ statusLabel(status) }}</option>
+                          }
+                        </select>
+                      </div>
+                    } @else {
+                      <span [class]="statusBadgeClass(item.status)">
+                        {{ statusLabel(item.status) }}
+                      </span>
+                    }
+                  </td>
+
+                  <td class="small">
+                    <div>Van: {{ formatDateTime(item.valid_from) }}</div>
+                    <div class="text-muted-slate">Tot: {{ formatDateTime(item.valid_until) }}</div>
+                  </td>
+
+                  <td>
+                    <span class="badge text-bg-secondary">
+                      {{ item.serverrooms?.length ?? item.serverroom_ids.length }}
+                    </span>
+                  </td>
+
+                  <td class="text-end">
+                    <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        (click)="inspectBadgeowner(item)"
+                      >
+                        Details
+                      </button>
+
+                      @if (canManage()) {
+                        <button
+                          type="button"
+                          class="btn btn-outline-primary btn-sm"
+                          (click)="openEditForm(item)"
+                        >
+                          Bewerken
+                        </button>
+
+                        @if (confirmDeleteId() === item.id) {
+                          <button
+                            type="button"
+                            class="btn btn-danger btn-sm"
+                            [disabled]="deletingId() === item.id"
+                            (click)="confirmDelete(item)"
+                          >
+                            Bevestigen
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-outline-secondary btn-sm"
+                            (click)="cancelDelete()"
+                          >
+                            Nee
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            class="btn btn-outline-danger btn-sm"
+                            (click)="requestDelete(item.id)"
+                          >
+                            Verwijderen
+                          </button>
+                        }
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="canSelectCompany() ? 8 : 7" class="text-center py-4 text-muted-slate">
+                    @if (service.loading()) {
+                      Badgehouders worden geladen...
+                    } @else {
+                      Geen badgehouders gevonden voor de gekozen filters.
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    @if (inspectedBadgeowner(); as details) {
+      <aside class="col-12 col-xl-4" aria-label="Details van badgehouder">
+        <div class="dc-card overflow-hidden">
+          <div class="dc-card-header d-flex align-items-center justify-content-between">
+            <div>
+              <h2 class="h6 fw-bold mb-0">{{ details.first_name }} {{ details.last_name }}</h2>
+              <div class="small text-muted-slate">{{ details.company_name || 'Geen bedrijf' }}</div>
+            </div>
+            <button
+              type="button"
+              class="btn-close"
+              aria-label="Details sluiten"
+              (click)="closeInspector()"
+            ></button>
+          </div>
+
+          <div class="p-3 d-flex flex-column gap-3">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <code class="dc-code-pill fs-6">{{ details.badge_code }}</code>
+              <span [class]="statusBadgeClass(details.status)">
+                {{ statusLabel(details.status) }}
+              </span>
+            </div>
+
+            <dl class="row g-2 small mb-0">
+              <dt class="col-5 text-muted-slate">E-mailadres</dt>
+              <dd class="col-7 mb-0 text-break">{{ details.email }}</dd>
+
+              <dt class="col-5 text-muted-slate">Telefoon</dt>
+              <dd class="col-7 mb-0">{{ details.phone || 'Niet opgegeven' }}</dd>
+
+              <dt class="col-5 text-muted-slate">Badgetype</dt>
+              <dd class="col-7 mb-0">{{ typeLabel(details.badge_type) }}</dd>
+
+              <dt class="col-5 text-muted-slate">Geldig vanaf</dt>
+              <dd class="col-7 mb-0">{{ formatDateTime(details.valid_from) }}</dd>
+
+              <dt class="col-5 text-muted-slate">Geldig tot</dt>
+              <dd class="col-7 mb-0">{{ formatDateTime(details.valid_until) }}</dd>
+
+              <dt class="col-5 text-muted-slate">Noodcontact</dt>
+              <dd class="col-7 mb-0">{{ details.emergency_contact || 'Niet opgegeven' }}</dd>
+            </dl>
+
+            <hr class="my-1" />
+
+            <div>
+              <h3 class="h6 fw-bold mb-2">
+                Toegewezen serverruimtes ({{ details.serverrooms?.length ?? 0 }})
+              </h3>
+              @if (details.serverrooms?.length) {
+                <ul class="list-group list-group-flush border rounded">
+                  @for (room of details.serverrooms ?? []; track room.id) {
+                    <li class="list-group-item small py-2">
+                      <div class="fw-semibold text-dark">{{ room.name }}</div>
+                      <div class="text-muted-slate">
+                        {{ room.datacenter_name || 'Datacenter' }} · {{ room.hall_name || 'Zaal' }}
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="small text-muted-slate mb-0">
+                  Er zijn nog geen serverruimtes toegewezen aan deze badge.
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+      </aside>
+    }
+  </div>
+</div>
