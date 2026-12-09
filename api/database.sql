@@ -30,7 +30,11 @@ CREATE TABLE IF NOT EXISTS companies (
 CREATE TABLE IF NOT EXISTS datacenters (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(120) NOT NULL UNIQUE,
-  location VARCHAR(190) NOT NULL
+  street VARCHAR(120) NOT NULL,
+  house_number VARCHAR(20) NOT NULL,
+  postal_code VARCHAR(20) NOT NULL,
+  city VARCHAR(100) NOT NULL,
+  country VARCHAR(80) NOT NULL DEFAULT 'België'
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS halls (
@@ -74,8 +78,9 @@ CREATE TABLE IF NOT EXISTS badgeowners (
   badge_type ENUM('permanent', 'temporary') NOT NULL DEFAULT 'permanent',
   status ENUM('active', 'suspended', 'revoked', 'expired') NOT NULL DEFAULT 'active',
   valid_from DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  valid_until DATETIME NULL,
-  emergency_contact VARCHAR(190),
+  valid_until DATETIME NOT NULL,
+  emergency_contact_name VARCHAR(120) NULL,
+  emergency_contact_phone VARCHAR(40) NULL,
   created_by_user_id INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

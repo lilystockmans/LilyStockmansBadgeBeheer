@@ -9,6 +9,182 @@ const __dirname = path.dirname(__filename);
 
 const BCRYPT_ROUNDS = 10;
 
+const CITY_POSTAL_FALLBACKS = {
+  antwerpen: '2000',
+  brussel: '1000',
+  gent: '9000',
+  leuven: '3000',
+  brugge: '8000',
+};
+
+function parseLegacyLocation(location, name) {
+  const raw = typeof location === 'string' ? location.trim() : '';
+  const commaParts = raw
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  let city = 'Brussel';
+  let streetLine = raw;
+  if (commaParts.length >= 2) {
+    city = commaParts[0].slice(0, 100) || 'Brussel';
+    streetLine = commaParts.slice(1).join(' ').trim();
+  } else if (name && name.toLowerCase().includes('antwerpen')) {
+    city = 'Antwerpen';
+  }
+
+  let street = streetLine || 'Onbekende straat';
+  let houseNumber = '1';
+  const streetMatch = streetLine.match(/^(.*?)\s+(\d+[A-Za-z0-9/-]*)$/);
+  if (streetMatch && streetMatch[1].trim()) {
+    street = streetMatch[1].trim().slice(0, 120);
+    houseNumber = streetMatch[2].trim().slice(0, 20);
+  } else {
+    street = street.slice(0, 120);
+  }
+
+  const postalCode = CITY_POSTAL_FALLBACKS[city.toLowerCase()] || '1000';
+  return {
+    street,
+    house_number: houseNumber,
+    postal_code: postalCode,
+    city,
+    country: 'België',
+  };
+}
+
+/**
+ * Idempotently migrate legacy columns in existing databases before seeding rows.
+ */
+async function migrateExistingSchema(db, dbName) {
+  const [dcColRows] = await db.query(
+    `SELECT COLUMN_NAME, IS_NULLABLE
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'datacenters'`,
+    [dbName]
+  );
+  const dcCols = new Map(dcColRows.map((row) => [row.COLUMN_NAME, row.IS_NULLABLE]));
+
+  const dcAddressCols = ['street', 'house_number', 'postal_code', 'city', 'country'];
+  const needsDcMigration =
+    dcCols.has('location') ||
+    dcAddressCols.some((col) => !dcCols.has(col) || dcCols.get(col) === 'YES');
+
+  if (needsDcMigration) {
+    const colDefs = [
+      ['street', 'VARCHAR(120) NULL'],
+      ['house_number', 'VARCHAR(20) NULL'],
+      ['postal_code', 'VARCHAR(20) NULL'],
+      ['city', 'VARCHAR(100) NULL'],
+      ['country', 'VARCHAR(80) NULL'],
+    ];
+    for (const [colName, colType] of colDefs) {
+      if (!dcCols.has(colName)) {
+        await db.query(`ALTER TABLE datacenters ADD COLUMN ${colName} ${colType}`);
+      }
+    }
+
+    if (dcCols.has('location')) {
+      const [dcRows] = await db.query(
+        'SELECT id, name, location, street, house_number, postal_code, city, country FROM datacenters'
+      );
+      for (const row of dcRows) {
+        const parsed = parseLegacyLocation(row.location, row.name);
+        await db.query(
+          `UPDATE datacenters
+           SET street = COALESCE(NULLIF(street, ''), ?),
+               house_number = COALESCE(NULLIF(house_number, ''), ?),
+               postal_code = COALESCE(NULLIF(postal_code, ''), ?),
+               city = COALESCE(NULLIF(city, ''), ?),
+               country = COALESCE(NULLIF(country, ''), ?)
+           WHERE id = ?`,
+          [
+            parsed.street,
+            parsed.house_number,
+            parsed.postal_code,
+            parsed.city,
+            parsed.country,
+            row.id,
+          ]
+        );
+      }
+      await db.query('ALTER TABLE datacenters DROP COLUMN location');
+    }
+
+    await db.query(
+      `UPDATE datacenters
+       SET street = COALESCE(NULLIF(street, ''), 'Onbekende straat'),
+           house_number = COALESCE(NULLIF(house_number, ''), '1'),
+           postal_code = COALESCE(NULLIF(postal_code, ''), '1000'),
+           city = COALESCE(NULLIF(city, ''), 'Brussel'),
+           country = COALESCE(NULLIF(country, ''), 'België')`
+    );
+
+    await db.query(
+      `ALTER TABLE datacenters
+       MODIFY COLUMN street VARCHAR(120) NOT NULL,
+       MODIFY COLUMN house_number VARCHAR(20) NOT NULL,
+       MODIFY COLUMN postal_code VARCHAR(20) NOT NULL,
+       MODIFY COLUMN city VARCHAR(100) NOT NULL,
+       MODIFY COLUMN country VARCHAR(80) NOT NULL DEFAULT 'België'`
+    );
+  }
+
+  const [boColRows] = await db.query(
+    `SELECT COLUMN_NAME, IS_NULLABLE
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'badgeowners'`,
+    [dbName]
+  );
+  const boCols = new Map(boColRows.map((row) => [row.COLUMN_NAME, row.IS_NULLABLE]));
+
+  if (!boCols.has('emergency_contact_name')) {
+    await db.query(
+      'ALTER TABLE badgeowners ADD COLUMN emergency_contact_name VARCHAR(120) NULL AFTER valid_until'
+    );
+  }
+  if (!boCols.has('emergency_contact_phone')) {
+    await db.query(
+      'ALTER TABLE badgeowners ADD COLUMN emergency_contact_phone VARCHAR(40) NULL AFTER emergency_contact_name'
+    );
+  }
+
+  if (boCols.has('emergency_contact')) {
+    const [legacyBoRows] = await db.query(
+      `SELECT id, emergency_contact, emergency_contact_name, emergency_contact_phone
+       FROM badgeowners
+       WHERE emergency_contact IS NOT NULL AND TRIM(emergency_contact) <> ''`
+    );
+    for (const row of legacyBoRows) {
+      const val = String(row.emergency_contact).trim();
+      const looksLikePhone = /^\+?[\d\s\-()]+$/.test(val) && val.replace(/\D/g, '').length >= 6;
+      if (looksLikePhone) {
+        if (!row.emergency_contact_phone) {
+          await db.query('UPDATE badgeowners SET emergency_contact_phone = ? WHERE id = ?', [
+            val.slice(0, 40),
+            row.id,
+          ]);
+        }
+      } else if (!row.emergency_contact_name) {
+        await db.query('UPDATE badgeowners SET emergency_contact_name = ? WHERE id = ?', [
+          val.slice(0, 120),
+          row.id,
+        ]);
+      }
+    }
+    await db.query('ALTER TABLE badgeowners DROP COLUMN emergency_contact');
+  }
+
+  if (boCols.get('valid_until') === 'YES') {
+    await db.query(
+      `UPDATE badgeowners
+       SET valid_until = DATE_ADD(COALESCE(valid_from, NOW()), INTERVAL 1 YEAR)
+       WHERE valid_until IS NULL`
+    );
+    await db.query('ALTER TABLE badgeowners MODIFY COLUMN valid_until DATETIME NOT NULL');
+  }
+}
+
 async function seed() {
   const host = process.env.DB_HOST || '127.0.0.1';
   const port = Number(process.env.DB_PORT) || 3306;
@@ -44,6 +220,8 @@ async function seed() {
   });
 
   try {
+    await migrateExistingSchema(db, dbName);
+
     // 1. Seed fixed role IDs matching the domain contract.
     const roles = [
       [1, 'superadmin'],
@@ -119,13 +297,34 @@ async function seed() {
 
     // 3. Seed datacenters and halls.
     const datacenters = [
-      ['DC-Antwerpen-01', 'Antwerpen, Havenlaan 12'],
-      ['DC-Brussel-02', 'Brussel, Technologielaan 45'],
+      {
+        name: 'DC-Antwerpen-01',
+        street: 'Havenlaan',
+        house_number: '12',
+        postal_code: '2000',
+        city: 'Antwerpen',
+        country: 'België',
+      },
+      {
+        name: 'DC-Brussel-02',
+        street: 'Technologielaan',
+        house_number: '45',
+        postal_code: '1000',
+        city: 'Brussel',
+        country: 'België',
+      },
     ];
-    for (const [name, location] of datacenters) {
+    for (const dc of datacenters) {
       await db.query(
-        'INSERT INTO datacenters (name, location) VALUES (?, ?) ON DUPLICATE KEY UPDATE location = VALUES(location)',
-        [name, location]
+        `INSERT INTO datacenters (name, street, house_number, postal_code, city, country)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE
+           street = VALUES(street),
+           house_number = VALUES(house_number),
+           postal_code = VALUES(postal_code),
+           city = VALUES(city),
+           country = VALUES(country)`,
+        [dc.name, dc.street, dc.house_number, dc.postal_code, dc.city, dc.country]
       );
     }
 
@@ -287,6 +486,7 @@ async function seed() {
 
     const now = new Date();
     const inThirtyDays = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const inOneYear = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
     const nocUserId = userIdByEmail.get('noc@dcbadge.be');
 
     // 7. Seed badgeowners and their serverroom assignments.
@@ -297,8 +497,9 @@ async function seed() {
         badgeType: 'permanent',
         status: 'active',
         validFrom: now,
-        validUntil: null,
-        emergencyContact: '+32 475 99 88 01',
+        validUntil: inOneYear,
+        emergencyContactName: 'Marie Peeters',
+        emergencyContactPhone: '+32 475 99 88 01',
         createdByUserId: userIdByEmail.get('client@cloudnova.be'),
         roomNames: ['CloudNova-Rack-A1', 'CloudNova-Core-A2'],
       },
@@ -309,7 +510,8 @@ async function seed() {
         status: 'active',
         validFrom: now,
         validUntil: inThirtyDays,
-        emergencyContact: '+32 476 99 88 02',
+        emergencyContactName: 'Bart Claes',
+        emergencyContactPhone: '+32 476 99 88 02',
         createdByUserId: userIdByEmail.get('client@cloudnova.be'),
         roomNames: ['CloudNova-Rack-A1'],
       },
@@ -319,8 +521,9 @@ async function seed() {
         badgeType: 'permanent',
         status: 'revoked',
         validFrom: now,
-        validUntil: null,
-        emergencyContact: '+32 477 99 88 03',
+        validUntil: inOneYear,
+        emergencyContactName: 'Els Bakker',
+        emergencyContactPhone: '+32 477 99 88 03',
         createdByUserId: nocUserId,
         roomNames: ['FinSecure-Vault-A1'],
       },
@@ -328,15 +531,16 @@ async function seed() {
 
     for (const bo of badgeownersToSeed) {
       await db.query(
-        `INSERT INTO badgeowners (user_id, badge_code, badge_type, status, valid_from, valid_until, emergency_contact, created_by_user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO badgeowners (user_id, badge_code, badge_type, status, valid_from, valid_until, emergency_contact_name, emergency_contact_phone, created_by_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE
            badge_code = VALUES(badge_code),
            badge_type = VALUES(badge_type),
            status = VALUES(status),
            valid_from = VALUES(valid_from),
            valid_until = VALUES(valid_until),
-           emergency_contact = VALUES(emergency_contact)`,
+           emergency_contact_name = VALUES(emergency_contact_name),
+           emergency_contact_phone = VALUES(emergency_contact_phone)`,
         [
           bo.userId,
           bo.badgeCode,
@@ -344,7 +548,8 @@ async function seed() {
           bo.status,
           bo.validFrom,
           bo.validUntil,
-          bo.emergencyContact,
+          bo.emergencyContactName,
+          bo.emergencyContactPhone,
           bo.createdByUserId,
         ]
       );
