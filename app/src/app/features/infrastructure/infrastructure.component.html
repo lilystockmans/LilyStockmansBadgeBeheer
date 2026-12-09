@@ -261,7 +261,7 @@
                     <div class="invalid-feedback d-block">{{ companyForm.contact_email().errors()[0].message }}</div>
                   }
                 </div>
-                <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                <button type="submit" class="btn btn-primary" [disabled]="isSaving()  || companyForm().invalid()">
                   @if (editingCompanyId() === null) {
                     Bedrijf toevoegen
                   } @else {
@@ -445,7 +445,7 @@
                     <div id="dc-country-error" class="invalid-feedback d-block">{{ datacenterForm.country().errors()[0].message }}</div>
                   }
                 </div>
-                <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                <button type="submit" class="btn btn-primary" [disabled]="isSaving() || datacenterForm().invalid()">
                   @if (editingDatacenterId() === null) {
                     Datacenter toevoegen
                   } @else {
@@ -563,7 +563,7 @@
                       <div class="invalid-feedback d-block">{{ hallForm.datacenter_id().errors()[0].message }}</div>
                     }
                   </div>
-                  <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                  <button type="submit" class="btn btn-primary" [disabled]="isSaving() || hallForm().invalid()">
                     @if (editingHallId() === null) {
                       Zaal toevoegen
                     } @else {
@@ -701,7 +701,7 @@
                       <div class="invalid-feedback d-block">{{ serverroomForm.hall_id().errors()[0].message }}</div>
                     }
                   </div>
-                  <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+                  <button type="submit" class="btn btn-primary" [disabled]="isSaving() || serverroomForm().invalid()">
                     @if (editingServerroomId() === null) {
                       Serverruimte toevoegen
                     } @else {
