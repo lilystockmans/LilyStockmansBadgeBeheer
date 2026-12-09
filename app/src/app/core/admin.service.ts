@@ -52,7 +52,11 @@ export interface CompanyPayload {
 
 export interface DatacenterPayload {
   name: string;
-  location: string;
+  street: string;
+  house_number: string;
+  postal_code: string;
+  city: string;
+  country: string;
 }
 
 export interface HallPayload {

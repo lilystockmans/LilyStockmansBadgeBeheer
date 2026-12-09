@@ -26,7 +26,11 @@ const MOCK_COMPANY: Company = {
 const MOCK_DATACENTER: Datacenter = {
   id: 1,
   name: 'DC Brussel Noord',
-  location: 'Brussel',
+  street: 'Technologielaan',
+  house_number: '45',
+  postal_code: '1000',
+  city: 'Brussel',
+  country: 'België',
 };
 
 const MOCK_HALL: Hall = {
@@ -161,7 +165,14 @@ describe('AdminService', () => {
     const service = TestBed.inject(AdminService);
     await service.loadRoles();
     await service.createCompany({ name: 'CloudNova NV', contact_email: 'beheer@cloudnova.be' });
-    await service.createDatacenter({ name: 'DC Brussel Noord', location: 'Brussel' });
+    await service.createDatacenter({
+      name: 'DC Brussel Noord',
+      street: 'Technologielaan',
+      house_number: '45',
+      postal_code: '1000',
+      city: 'Brussel',
+      country: 'België',
+    });
     await service.createHall({ name: 'Zaal A', datacenter_id: 1 });
     await service.createServerroom({ name: 'Kooi A1', company_id: 1, hall_id: 2 });
 

@@ -29,8 +29,9 @@ export interface CreateBadgeownerPayload {
   badge_type: BadgeType;
   status: BadgeStatus;
   valid_from: string;
-  valid_until: string | null;
-  emergency_contact: string | null;
+  valid_until: string;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
   serverroom_ids: number[];
 }
 
@@ -47,8 +48,9 @@ export interface UpdateBadgeownerPayload {
   badge_type?: BadgeType;
   status?: BadgeStatus;
   valid_from?: string;
-  valid_until?: string | null;
-  emergency_contact?: string | null;
+  valid_until?: string;
+  emergency_contact_name?: string | null;
+  emergency_contact_phone?: string | null;
   serverroom_ids?: number[];
 }
 
@@ -58,7 +60,15 @@ export interface UpdateProfilePayload {
   last_name: string;
   email: string;
   phone: string | null;
-  emergency_contact?: string | null;
+  emergency_contact_name?: string | null;
+  emergency_contact_phone?: string | null;
+}
+
+/** Request body for `PATCH /profile/password`. */
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+  confirm_password: string;
 }
 
 /** Optional behavior flags for background polling refreshes. */
@@ -214,6 +224,15 @@ export class BadgeownerService {
     this._profile.set(updated);
     this._lastUpdatedAt.set(new Date());
     return updated;
+  }
+
+  /** Updates the authenticated user's password via `PATCH /profile/password`. */
+  async changeMyPassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
+    this._error.set(null);
+    return apiRequest<{ message: string }>('/profile/password', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
   }
 }
 

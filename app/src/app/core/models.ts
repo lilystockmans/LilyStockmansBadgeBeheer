@@ -37,7 +37,11 @@ export interface Company {
 export interface Datacenter {
   id: number;
   name: string;
-  location: string;
+  street: string;
+  house_number: string;
+  postal_code: string;
+  city: string;
+  country: string;
 }
 
 /** Hall inside a datacenter facility. */
@@ -68,8 +72,9 @@ export interface AuthBadgeSummary {
   badge_type: BadgeType;
   status: BadgeStatus;
   valid_from: string;
-  valid_until: string | null;
-  emergency_contact: string | null;
+  valid_until: string;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
   serverrooms?: Serverroom[];
 }
 
@@ -108,8 +113,9 @@ export interface Badgeowner {
   badge_type: BadgeType;
   status: BadgeStatus;
   valid_from: string;
-  valid_until: string | null;
-  emergency_contact: string | null;
+  valid_until: string;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
   created_by_user_id?: number | null;
   created_at?: string;
   updated_at?: string;

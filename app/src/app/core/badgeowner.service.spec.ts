@@ -30,12 +30,13 @@ const MOCK_BADGEOWNER: Badgeowner = {
   company_id: 1,
   company_name: 'CloudNova NV',
   is_active: 1,
-  badge_code: 'CN-2026-001',
+  badge_code: 'BADGE-CN-001',
   badge_type: 'permanent',
   status: 'active',
   valid_from: '2026-01-01T08:00:00.000Z',
-  valid_until: null,
-  emergency_contact: 'Marie Peeters (+32470998877)',
+  valid_until: '2027-01-01T08:00:00.000Z',
+  emergency_contact_name: 'Marie Peeters',
+  emergency_contact_phone: '+32470998877',
   serverroom_ids: [10],
   serverrooms: [MOCK_ROOM],
 };
@@ -142,12 +143,13 @@ describe('BadgeownerService', () => {
       last_name: 'Peeters',
       phone: '+32470112233',
       company_id: 1,
-      badge_code: 'CN-2026-001',
+      badge_code: 'BADGE-CN-001',
       badge_type: 'permanent',
       status: 'active',
       valid_from: '2026-01-01T08:00:00.000Z',
-      valid_until: null,
-      emergency_contact: 'Marie Peeters (+32470998877)',
+      valid_until: '2027-01-01T08:00:00.000Z',
+      emergency_contact_name: 'Marie Peeters',
+      emergency_contact_phone: '+32470998877',
       serverroom_ids: [10],
     });
     expect(service.badgeowners()).toEqual([MOCK_BADGEOWNER]);
@@ -171,12 +173,13 @@ describe('BadgeownerService', () => {
       company_name: 'CloudNova NV',
       badge: {
         id: 5,
-        badge_code: 'CN-2026-001',
+        badge_code: 'BADGE-CN-001',
         badge_type: 'permanent',
         status: 'active',
         valid_from: '2026-01-01T08:00:00.000Z',
-        valid_until: null,
-        emergency_contact: 'Marie Peeters',
+        valid_until: '2027-01-01T08:00:00.000Z',
+        emergency_contact_name: 'Marie Peeters',
+        emergency_contact_phone: '+32470998877',
         serverrooms: [MOCK_ROOM],
       },
     };
@@ -200,10 +203,35 @@ describe('BadgeownerService', () => {
       last_name: 'Peeters',
       email: 'jan.peeters@cloudnova.be',
       phone: '+32470000000',
-      emergency_contact: 'Marie Peeters',
+      emergency_contact_name: 'Marie Peeters',
+      emergency_contact_phone: '+32470998877',
     });
     expect(updated.phone).toBe('+32470000000');
     expect(service.profile()?.phone).toBe('+32470000000');
+  });
+
+  it('changes authenticated user password via PATCH /profile/password', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ message: 'Wachtwoord succesvol gewijzigd' }));
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    const service = TestBed.inject(BadgeownerService);
+    const result = await service.changeMyPassword({
+      current_password: 'OldPassword123!',
+      new_password: 'NewPassword123!',
+      confirm_password: 'NewPassword123!',
+    });
+
+    expect(result).toEqual({ message: 'Wachtwoord succesvol gewijzigd' });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/profile/password');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(String(init.body))).toEqual({
+      current_password: 'OldPassword123!',
+      new_password: 'NewPassword123!',
+      confirm_password: 'NewPassword123!',
+    });
   });
 
   it('captures readable error messages when loading fails', async () => {
