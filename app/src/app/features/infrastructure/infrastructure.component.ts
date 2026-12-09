@@ -7,12 +7,20 @@ import {
   form,
   maxLength,
   required,
+  validate,
 } from '@angular/forms/signals';
 import { AdminService } from '../../core/admin.service';
 import { ApiError } from '../../core/api';
 import { AuthService } from '../../core/auth.service';
+import { InputRestrictDirective } from '../../core/input-restrict.directive';
 import { Company, Datacenter, Hall, Serverroom } from '../../core/models';
 import { startSmartPolling } from '../../core/polling';
+import {
+  formatDatacenterAddress,
+  validateCityOrCountry,
+  validateHouseNumber,
+  validatePostalCode,
+} from '../../core/validators';
 
 type EntityKind = 'companies' | 'datacenters' | 'halls' | 'serverrooms';
 type InfraTab = 'hierarchy' | EntityKind;
@@ -40,7 +48,7 @@ interface HierarchyDatacenterNode {
  */
 @Component({
   selector: 'app-infrastructure',
-  imports: [DatePipe, FormField, FormRoot],
+  imports: [DatePipe, FormField, FormRoot, InputRestrictDirective],
   templateUrl: './infrastructure.component.html',
   styleUrl: './infrastructure.component.css',
 })
@@ -77,14 +85,45 @@ export class InfrastructureComponent implements OnInit {
 
   // ---------- Datacenter Signal Form ----------
   protected readonly editingDatacenterId = signal<number | null>(null);
-  protected readonly datacenterModel = signal({ name: '', location: '' });
+  protected readonly datacenterModel = signal({
+    name: '',
+    street: '',
+    house_number: '',
+    postal_code: '',
+    city: '',
+    country: 'België',
+  });
   protected readonly datacenterForm = form(
     this.datacenterModel,
     (path) => {
       required(path.name, { message: 'Naam van het datacenter is verplicht.' });
       maxLength(path.name, 120, { message: 'Naam mag maximaal 120 tekens bevatten.' });
-      required(path.location, { message: 'Locatie is verplicht.' });
-      maxLength(path.location, 190, { message: 'Locatie mag maximaal 190 tekens bevatten.' });
+      required(path.street, { message: 'Straat is verplicht.' });
+      maxLength(path.street, 120, { message: 'Straat mag maximaal 120 tekens bevatten.' });
+      required(path.house_number, { message: 'Huisnummer is verplicht.' });
+      maxLength(path.house_number, 20, { message: 'Huisnummer mag maximaal 20 tekens bevatten.' });
+      validate(path.house_number, ({ value }) => {
+        const message = validateHouseNumber(value());
+        return message ? { kind: 'houseNumber', message } : undefined;
+      });
+      required(path.postal_code, { message: 'Postcode is verplicht.' });
+      maxLength(path.postal_code, 20, { message: 'Postcode mag maximaal 20 tekens bevatten.' });
+      validate(path.postal_code, ({ value }) => {
+        const message = validatePostalCode(value());
+        return message ? { kind: 'postalCode', message } : undefined;
+      });
+      required(path.city, { message: 'Stad is verplicht.' });
+      maxLength(path.city, 100, { message: 'Stad mag maximaal 100 tekens bevatten.' });
+      validate(path.city, ({ value }) => {
+        const message = validateCityOrCountry(value(), 'Stad');
+        return message ? { kind: 'city', message } : undefined;
+      });
+      required(path.country, { message: 'Land is verplicht.' });
+      maxLength(path.country, 100, { message: 'Land mag maximaal 100 tekens bevatten.' });
+      validate(path.country, ({ value }) => {
+        const message = validateCityOrCountry(value(), 'Land');
+        return message ? { kind: 'country', message } : undefined;
+      });
     },
     { submission: { action: async () => this.saveDatacenter() } },
   );
@@ -150,6 +189,10 @@ export class InfrastructureComponent implements OnInit {
     void this.loadAll();
   }
 
+  protected formatAddress(dc: Datacenter): string {
+    return formatDatacenterAddress(dc);
+  }
+
   protected selectTab(tab: InfraTab): void {
     this.activeTab.set(tab);
     this.formError.set('');
@@ -178,14 +221,25 @@ export class InfrastructureComponent implements OnInit {
     this.formError.set('');
     this.datacenterForm().reset({
       name: datacenter.name,
-      location: datacenter.location,
+      street: datacenter.street,
+      house_number: datacenter.house_number,
+      postal_code: datacenter.postal_code,
+      city: datacenter.city,
+      country: datacenter.country,
     });
   }
 
   protected resetDatacenterForm(): void {
     this.editingDatacenterId.set(null);
     this.formError.set('');
-    this.datacenterForm().reset({ name: '', location: '' });
+    this.datacenterForm().reset({
+      name: '',
+      street: '',
+      house_number: '',
+      postal_code: '',
+      city: '',
+      country: 'België',
+    });
   }
 
   protected startEditHall(hall: Hall): void {
@@ -304,8 +358,15 @@ export class InfrastructureComponent implements OnInit {
 
   private async saveDatacenter(): Promise<void> {
     await this.runSave(async () => {
-      const { name, location } = this.datacenterModel();
-      const payload = { name: name.trim(), location: location.trim() };
+      const { name, street, house_number, postal_code, city, country } = this.datacenterModel();
+      const payload = {
+        name: name.trim(),
+        street: street.trim(),
+        house_number: house_number.trim(),
+        postal_code: postal_code.trim(),
+        city: city.trim(),
+        country: country.trim(),
+      };
       const editId = this.editingDatacenterId();
       if (editId === null) {
         const created = await this.admin.createDatacenter(payload);

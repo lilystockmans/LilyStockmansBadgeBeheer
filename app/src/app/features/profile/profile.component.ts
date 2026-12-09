@@ -1,17 +1,32 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormField, FormRoot, email, form, required } from '@angular/forms/signals';
+import {
+  FormField,
+  FormRoot,
+  email,
+  form,
+  minLength,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { ApiError } from '../../core/api';
 import { AuthService } from '../../core/auth.service';
-import { BadgeownerService, UpdateProfilePayload } from '../../core/badgeowner.service';
+import {
+  BadgeownerService,
+  ChangePasswordPayload,
+  UpdateProfilePayload,
+} from '../../core/badgeowner.service';
+import { InputRestrictDirective } from '../../core/input-restrict.directive';
 import { AuthUser, BadgeStatus, BadgeType, RoleName } from '../../core/models';
 import { startSmartPolling } from '../../core/polling';
+import { validatePersonName, validatePhone } from '../../core/validators';
 
 interface ProfileFormModel {
   first_name: string;
   last_name: string;
   email: string;
   phone: string;
-  emergency_contact: string;
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
 }
 
 const ROLE_LABELS: Record<RoleName, string> = {
@@ -40,7 +55,7 @@ const BADGE_TYPE_LABELS: Record<BadgeType, string> = {
  */
 @Component({
   selector: 'app-profile',
-  imports: [FormField, FormRoot],
+  imports: [FormField, FormRoot, InputRestrictDirective],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css',
 })
@@ -53,12 +68,23 @@ export class ProfileComponent implements OnInit {
   protected readonly successMessage = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
+  protected readonly isChangingPassword = signal(false);
+  protected readonly passwordSuccess = signal<string | null>(null);
+  protected readonly passwordError = signal<string | null>(null);
+
   protected readonly formModel = signal<ProfileFormModel>({
     first_name: '',
     last_name: '',
     email: '',
     phone: '',
-    emergency_contact: '',
+    emergency_contact_name: '',
+    emergency_contact_phone: '',
+  });
+
+  protected readonly passwordModel = signal<ChangePasswordPayload>({
+    current_password: '',
+    new_password: '',
+    confirm_password: '',
   });
 
   protected readonly isBadgeowner = computed(() => this.profile()?.role === 'badgeowner');
@@ -69,13 +95,73 @@ export class ProfileComponent implements OnInit {
     this.formModel,
     (p) => {
       required(p.first_name, { message: 'Voornaam is verplicht.' });
+      validate(p.first_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Voornaam');
+        return message ? { kind: 'personName', message } : undefined;
+      });
       required(p.last_name, { message: 'Achternaam is verplicht.' });
+      validate(p.last_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Achternaam');
+        return message ? { kind: 'personName', message } : undefined;
+      });
       required(p.email, { message: 'E-mailadres is verplicht.' });
       email(p.email, { message: 'Voer een geldig e-mailadres in.' });
+      validate(p.phone, ({ value }) => {
+        const message = validatePhone(value());
+        return message ? { kind: 'phone', message } : undefined;
+      });
+      validate(p.emergency_contact_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Naam noodcontact');
+        return message ? { kind: 'emergencyContactName', message } : undefined;
+      });
+      validate(p.emergency_contact_phone, ({ value }) => {
+        const message = validatePhone(value());
+        return message ? { kind: 'emergencyContactPhone', message } : undefined;
+      });
     },
     {
       submission: {
         action: async () => this.saveProfile(),
+      },
+    },
+  );
+
+  protected readonly passwordForm = form(
+    this.passwordModel,
+    (p) => {
+      required(p.current_password, { message: 'Huidig wachtwoord is verplicht.' });
+      required(p.new_password, { message: 'Nieuw wachtwoord is verplicht.' });
+      minLength(p.new_password, 8, {
+        message: 'Nieuw wachtwoord moet minimaal 8 tekens bevatten.',
+      });
+      validate(p.new_password, ({ value, valueOf }) => {
+        const next = value();
+        const current = valueOf(p.current_password);
+        if (!next || !current) {
+          return undefined;
+        }
+        return next === current
+          ? {
+              kind: 'samePassword',
+              message: 'Nieuw wachtwoord mag niet gelijk zijn aan het huidige wachtwoord.',
+            }
+          : undefined;
+      });
+      required(p.confirm_password, { message: 'Bevestig uw nieuwe wachtwoord.' });
+      validate(p.confirm_password, ({ value, valueOf }) => {
+        const confirm = value();
+        const next = valueOf(p.new_password);
+        if (!confirm) {
+          return undefined;
+        }
+        return confirm !== next
+          ? { kind: 'passwordMismatch', message: 'Wachtwoorden komen niet overeen.' }
+          : undefined;
+      });
+    },
+    {
+      submission: {
+        action: async () => this.changePassword(),
       },
     },
   );
@@ -127,7 +213,7 @@ export class ProfileComponent implements OnInit {
 
   protected formatDateTime(value: string | null | undefined): string {
     if (!value) {
-      return 'Onbeperkt';
+      return 'Niet ingesteld';
     }
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) {
@@ -158,7 +244,8 @@ export class ProfileComponent implements OnInit {
         last_name: data.last_name,
         email: data.email,
         phone: data.phone ?? '',
-        emergency_contact: data.badge?.emergency_contact ?? '',
+        emergency_contact_name: data.badge?.emergency_contact_name ?? '',
+        emergency_contact_phone: data.badge?.emergency_contact_phone ?? '',
       });
     }
   }
@@ -180,7 +267,10 @@ export class ProfileComponent implements OnInit {
         email: value.email.trim().toLowerCase(),
         phone: value.phone.trim() || null,
         ...(this.isBadgeowner()
-          ? { emergency_contact: value.emergency_contact.trim() || null }
+          ? {
+              emergency_contact_name: value.emergency_contact_name.trim() || null,
+              emergency_contact_phone: value.emergency_contact_phone.trim() || null,
+            }
           : {}),
       };
 
@@ -194,6 +284,35 @@ export class ProfileComponent implements OnInit {
       this.errorMessage.set(extractReadableError(err, 'Opslaan van profielgegevens mislukt.'));
     } finally {
       this.isSaving.set(false);
+    }
+  }
+
+  private async changePassword(): Promise<void> {
+    if (this.isChangingPassword()) {
+      return;
+    }
+
+    this.passwordSuccess.set(null);
+    this.passwordError.set(null);
+    this.isChangingPassword.set(true);
+
+    try {
+      const { current_password, new_password, confirm_password } = this.passwordModel();
+      await this.service.changeMyPassword({
+        current_password,
+        new_password,
+        confirm_password,
+      });
+      this.passwordForm().reset({
+        current_password: '',
+        new_password: '',
+        confirm_password: '',
+      });
+      this.passwordSuccess.set('Uw wachtwoord is succesvol gewijzigd.');
+    } catch (err) {
+      this.passwordError.set(extractReadableError(err, 'Wachtwoord wijzigen mislukt.'));
+    } finally {
+      this.isChangingPassword.set(false);
     }
   }
 }

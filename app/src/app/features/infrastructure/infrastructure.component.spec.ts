@@ -12,7 +12,15 @@ const COMPANIES: Company[] = [
 ];
 
 const DATACENTERS: Datacenter[] = [
-  { id: 1, name: 'DC Brussel Noord', location: 'Brussel' },
+  {
+    id: 1,
+    name: 'DC Brussel Noord',
+    street: 'Vilvoordelaan',
+    house_number: '12',
+    postal_code: '1000',
+    city: 'Brussel',
+    country: 'België',
+  },
 ];
 
 const HALLS: Hall[] = [
@@ -124,6 +132,7 @@ describe('InfrastructureComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Alleen lezen');
     expect(el.textContent).toContain('DC Brussel Noord');
+    expect(el.textContent).toContain('Vilvoordelaan 12, 1000 Brussel, België');
     expect(el.textContent).toContain('Zaal A');
     expect(el.textContent).toContain('Kooi A1');
     expect(el.textContent).toContain('CloudNova NV');
@@ -203,16 +212,26 @@ describe('InfrastructureComponent', () => {
   });
 
   it('allows superadmin to add a datacenter and hall via Signal Forms', async () => {
-    const createdDc: Datacenter = { id: 9, name: 'DC Antwerpen', location: 'Antwerpen' };
+    const createdDc: Datacenter = {
+      id: 9,
+      name: 'DC Antwerpen',
+      street: 'Havenlaan',
+      house_number: '45A',
+      postal_code: '2000',
+      city: 'Antwerpen',
+      country: 'België',
+    };
     const createdHall: Hall = {
       id: 12,
       name: 'Zaal B',
       datacenter_id: 1,
       datacenter_name: 'DC Brussel Noord',
     };
+    let postedDcPayload: Record<string, unknown> | null = null;
 
     mockFetch((url, init) => {
       if (url === '/api/datacenters' && init?.method === 'POST') {
+        postedDcPayload = JSON.parse(String(init.body)) as Record<string, unknown>;
         return jsonResponse(createdDc, 201);
       }
       if (url === '/api/halls' && init?.method === 'POST') {
@@ -232,18 +251,38 @@ describe('InfrastructureComponent', () => {
     dcTab.click();
     fixture.detectChanges();
 
-    const dcName = el.querySelector('#dc-name') as HTMLInputElement;
-    const dcLocation = el.querySelector('#dc-location') as HTMLInputElement;
-    dcName.value = 'DC Antwerpen';
-    dcName.dispatchEvent(new Event('input'));
-    dcLocation.value = 'Antwerpen';
-    dcLocation.dispatchEvent(new Event('input'));
+    const setInput = (selector: string, value: string): void => {
+      const input = el.querySelector(selector) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+
+    // Typing digits in city shows immediate validation feedback via dirty().
+    setInput('#dc-city', 'Antwerpen2');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Stad mag geen cijfers bevatten.');
+
+    setInput('#dc-name', 'DC Antwerpen');
+    setInput('#dc-street', 'Havenlaan');
+    setInput('#dc-house-number', '45A');
+    setInput('#dc-postal-code', '2000');
+    setInput('#dc-city', 'Antwerpen');
+    setInput('#dc-country', 'België');
     fixture.detectChanges();
 
     el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.textContent).toContain('DC Antwerpen');
+    expect(el.textContent).toContain('Havenlaan 45A, 2000 Antwerpen, België');
+    expect(postedDcPayload).toEqual({
+      name: 'DC Antwerpen',
+      street: 'Havenlaan',
+      house_number: '45A',
+      postal_code: '2000',
+      city: 'Antwerpen',
+      country: 'België',
+    });
 
     const hallsTab = Array.from(el.querySelectorAll('[role="tab"]')).find((tab) =>
       tab.textContent?.includes('Zalen'),

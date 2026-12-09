@@ -99,13 +99,14 @@
               id="user-first-name"
               type="text"
               class="form-control"
+              appRestrictInput="name"
               [formField]="userForm.first_name"
-              [class.is-invalid]="userForm.first_name().touched() && userForm.first_name().invalid()"
-              [attr.aria-invalid]="userForm.first_name().touched() && userForm.first_name().invalid()"
+              [class.is-invalid]="(userForm.first_name().touched() || userForm.first_name().dirty()) && userForm.first_name().invalid()"
+              [attr.aria-invalid]="(userForm.first_name().touched() || userForm.first_name().dirty()) && userForm.first_name().invalid()"
               aria-describedby="user-first-name-error"
               placeholder="Bijv. Sofie"
             />
-            @if (userForm.first_name().touched() && userForm.first_name().errors().length) {
+            @if ((userForm.first_name().touched() || userForm.first_name().dirty()) && userForm.first_name().errors().length) {
               <div id="user-first-name-error" class="invalid-feedback d-block">
                 {{ userForm.first_name().errors()[0].message }}
               </div>
@@ -118,13 +119,14 @@
               id="user-last-name"
               type="text"
               class="form-control"
+              appRestrictInput="name"
               [formField]="userForm.last_name"
-              [class.is-invalid]="userForm.last_name().touched() && userForm.last_name().invalid()"
-              [attr.aria-invalid]="userForm.last_name().touched() && userForm.last_name().invalid()"
+              [class.is-invalid]="(userForm.last_name().touched() || userForm.last_name().dirty()) && userForm.last_name().invalid()"
+              [attr.aria-invalid]="(userForm.last_name().touched() || userForm.last_name().dirty()) && userForm.last_name().invalid()"
               aria-describedby="user-last-name-error"
               placeholder="Bijv. Vermeulen"
             />
-            @if (userForm.last_name().touched() && userForm.last_name().errors().length) {
+            @if ((userForm.last_name().touched() || userForm.last_name().dirty()) && userForm.last_name().errors().length) {
               <div id="user-last-name-error" class="invalid-feedback d-block">
                 {{ userForm.last_name().errors()[0].message }}
               </div>
@@ -138,12 +140,12 @@
               type="email"
               class="form-control"
               [formField]="userForm.email"
-              [class.is-invalid]="userForm.email().touched() && userForm.email().invalid()"
-              [attr.aria-invalid]="userForm.email().touched() && userForm.email().invalid()"
+              [class.is-invalid]="(userForm.email().touched() || userForm.email().dirty()) && userForm.email().invalid()"
+              [attr.aria-invalid]="(userForm.email().touched() || userForm.email().dirty()) && userForm.email().invalid()"
               aria-describedby="user-email-error"
               placeholder="naam@bedrijf.be"
             />
-            @if (userForm.email().touched() && userForm.email().errors().length) {
+            @if ((userForm.email().touched() || userForm.email().dirty()) && userForm.email().errors().length) {
               <div id="user-email-error" class="invalid-feedback d-block">
                 {{ userForm.email().errors()[0].message }}
               </div>
@@ -156,9 +158,18 @@
               id="user-phone"
               type="tel"
               class="form-control"
+              appRestrictInput="phone"
               [formField]="userForm.phone"
+              [class.is-invalid]="(userForm.phone().touched() || userForm.phone().dirty()) && userForm.phone().invalid()"
+              [attr.aria-invalid]="(userForm.phone().touched() || userForm.phone().dirty()) && userForm.phone().invalid()"
+              aria-describedby="user-phone-error"
               placeholder="+32 2 555 0100"
             />
+            @if ((userForm.phone().touched() || userForm.phone().dirty()) && userForm.phone().errors().length) {
+              <div id="user-phone-error" class="invalid-feedback d-block">
+                {{ userForm.phone().errors()[0].message }}
+              </div>
+            }
           </div>
 
           <div class="col-12 col-md-4">
@@ -175,12 +186,12 @@
               autocomplete="new-password"
               class="form-control"
               [formField]="userForm.password"
-              [class.is-invalid]="userForm.password().touched() && userForm.password().invalid()"
-              [attr.aria-invalid]="userForm.password().touched() && userForm.password().invalid()"
+              [class.is-invalid]="(userForm.password().touched() || userForm.password().dirty()) && userForm.password().invalid()"
+              [attr.aria-invalid]="(userForm.password().touched() || userForm.password().dirty()) && userForm.password().invalid()"
               aria-describedby="user-password-error"
               placeholder="Minimaal 8 tekens"
             />
-            @if (userForm.password().touched() && userForm.password().errors().length) {
+            @if ((userForm.password().touched() || userForm.password().dirty()) && userForm.password().errors().length) {
               <div id="user-password-error" class="invalid-feedback d-block">
                 {{ userForm.password().errors()[0].message }}
               </div>
@@ -193,7 +204,7 @@
               id="user-role"
               class="form-select"
               [formField]="userForm.role"
-              [class.is-invalid]="userForm.role().touched() && userForm.role().invalid()"
+              [class.is-invalid]="(userForm.role().touched() || userForm.role().dirty()) && userForm.role().invalid()"
             >
               @for (role of availableRoles(); track role) {
                 <option [value]="role">{{ roleLabel(role) }}</option>
@@ -215,8 +226,8 @@
               id="user-company"
               class="form-select"
               [formField]="userForm.company_id"
-              [class.is-invalid]="userForm.company_id().touched() && userForm.company_id().invalid()"
-              [attr.aria-invalid]="userForm.company_id().touched() && userForm.company_id().invalid()"
+              [class.is-invalid]="(userForm.company_id().touched() || userForm.company_id().dirty()) && userForm.company_id().invalid()"
+              [attr.aria-invalid]="(userForm.company_id().touched() || userForm.company_id().dirty()) && userForm.company_id().invalid()"
               aria-describedby="user-company-error"
             >
               <option value="">Geen bedrijf gekoppeld</option>
@@ -224,7 +235,7 @@
                 <option [value]="company.id + ''">{{ company.name }}</option>
               }
             </select>
-            @if (userForm.company_id().touched() && userForm.company_id().errors().length) {
+            @if ((userForm.company_id().touched() || userForm.company_id().dirty()) && userForm.company_id().errors().length) {
               <div id="user-company-error" class="invalid-feedback d-block">
                 {{ userForm.company_id().errors()[0].message }}
               </div>

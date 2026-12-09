@@ -167,7 +167,7 @@
             <div class="dc-card-header d-flex justify-content-between align-items-center gap-2">
               <div>
                 <h2 class="h6 fw-bold mb-0">{{ node.datacenter.name }}</h2>
-                <div class="small text-muted-slate">{{ node.datacenter.location }}</div>
+                <div class="small text-muted-slate">{{ formatAddress(node.datacenter) }}</div>
               </div>
               <span class="dc-badge dc-badge-role">{{ node.halls.length }} zalen</span>
             </div>
@@ -350,25 +350,99 @@
                     type="text"
                     class="form-control"
                     [formField]="datacenterForm.name"
-                    [class.is-invalid]="datacenterForm.name().touched() && datacenterForm.name().invalid()"
+                    [class.is-invalid]="(datacenterForm.name().touched() || datacenterForm.name().dirty()) && datacenterForm.name().invalid()"
+                    [attr.aria-invalid]="(datacenterForm.name().touched() || datacenterForm.name().dirty()) && datacenterForm.name().invalid()"
+                    aria-describedby="dc-name-error"
                     placeholder="Bijv. DC Brussel Noord"
                   />
-                  @if (datacenterForm.name().touched() && datacenterForm.name().errors().length) {
-                    <div class="invalid-feedback d-block">{{ datacenterForm.name().errors()[0].message }}</div>
+                  @if ((datacenterForm.name().touched() || datacenterForm.name().dirty()) && datacenterForm.name().errors().length) {
+                    <div id="dc-name-error" class="invalid-feedback d-block">{{ datacenterForm.name().errors()[0].message }}</div>
                   }
                 </div>
+                <div class="row g-2">
+                  <div class="col-8">
+                    <label for="dc-street" class="form-label fw-semibold">Straat</label>
+                    <input
+                      id="dc-street"
+                      type="text"
+                      class="form-control"
+                      [formField]="datacenterForm.street"
+                      [class.is-invalid]="(datacenterForm.street().touched() || datacenterForm.street().dirty()) && datacenterForm.street().invalid()"
+                      [attr.aria-invalid]="(datacenterForm.street().touched() || datacenterForm.street().dirty()) && datacenterForm.street().invalid()"
+                      aria-describedby="dc-street-error"
+                      placeholder="Bijv. Vilvoordelaan"
+                    />
+                    @if ((datacenterForm.street().touched() || datacenterForm.street().dirty()) && datacenterForm.street().errors().length) {
+                      <div id="dc-street-error" class="invalid-feedback d-block">{{ datacenterForm.street().errors()[0].message }}</div>
+                    }
+                  </div>
+                  <div class="col-4">
+                    <label for="dc-house-number" class="form-label fw-semibold">Nr.</label>
+                    <input
+                      id="dc-house-number"
+                      type="text"
+                      class="form-control"
+                      [formField]="datacenterForm.house_number"
+                      [class.is-invalid]="(datacenterForm.house_number().touched() || datacenterForm.house_number().dirty()) && datacenterForm.house_number().invalid()"
+                      [attr.aria-invalid]="(datacenterForm.house_number().touched() || datacenterForm.house_number().dirty()) && datacenterForm.house_number().invalid()"
+                      aria-describedby="dc-house-number-error"
+                      placeholder="12A"
+                    />
+                    @if ((datacenterForm.house_number().touched() || datacenterForm.house_number().dirty()) && datacenterForm.house_number().errors().length) {
+                      <div id="dc-house-number-error" class="invalid-feedback d-block">{{ datacenterForm.house_number().errors()[0].message }}</div>
+                    }
+                  </div>
+                </div>
+                <div class="row g-2">
+                  <div class="col-5">
+                    <label for="dc-postal-code" class="form-label fw-semibold">Postcode</label>
+                    <input
+                      id="dc-postal-code"
+                      type="text"
+                      class="form-control"
+                      [formField]="datacenterForm.postal_code"
+                      [class.is-invalid]="(datacenterForm.postal_code().touched() || datacenterForm.postal_code().dirty()) && datacenterForm.postal_code().invalid()"
+                      [attr.aria-invalid]="(datacenterForm.postal_code().touched() || datacenterForm.postal_code().dirty()) && datacenterForm.postal_code().invalid()"
+                      aria-describedby="dc-postal-code-error"
+                      placeholder="1000"
+                    />
+                    @if ((datacenterForm.postal_code().touched() || datacenterForm.postal_code().dirty()) && datacenterForm.postal_code().errors().length) {
+                      <div id="dc-postal-code-error" class="invalid-feedback d-block">{{ datacenterForm.postal_code().errors()[0].message }}</div>
+                    }
+                  </div>
+                  <div class="col-7">
+                    <label for="dc-city" class="form-label fw-semibold">Stad</label>
+                    <input
+                      id="dc-city"
+                      type="text"
+                      class="form-control"
+                      appRestrictInput="name"
+                      [formField]="datacenterForm.city"
+                      [class.is-invalid]="(datacenterForm.city().touched() || datacenterForm.city().dirty()) && datacenterForm.city().invalid()"
+                      [attr.aria-invalid]="(datacenterForm.city().touched() || datacenterForm.city().dirty()) && datacenterForm.city().invalid()"
+                      aria-describedby="dc-city-error"
+                      placeholder="Bijv. Brussel"
+                    />
+                    @if ((datacenterForm.city().touched() || datacenterForm.city().dirty()) && datacenterForm.city().errors().length) {
+                      <div id="dc-city-error" class="invalid-feedback d-block">{{ datacenterForm.city().errors()[0].message }}</div>
+                    }
+                  </div>
+                </div>
                 <div>
-                  <label for="dc-location" class="form-label fw-semibold">Locatie</label>
+                  <label for="dc-country" class="form-label fw-semibold">Land</label>
                   <input
-                    id="dc-location"
+                    id="dc-country"
                     type="text"
                     class="form-control"
-                    [formField]="datacenterForm.location"
-                    [class.is-invalid]="datacenterForm.location().touched() && datacenterForm.location().invalid()"
-                    placeholder="Bijv. Brussel, Vilvoordelaan 12"
+                    appRestrictInput="name"
+                    [formField]="datacenterForm.country"
+                    [class.is-invalid]="(datacenterForm.country().touched() || datacenterForm.country().dirty()) && datacenterForm.country().invalid()"
+                    [attr.aria-invalid]="(datacenterForm.country().touched() || datacenterForm.country().dirty()) && datacenterForm.country().invalid()"
+                    aria-describedby="dc-country-error"
+                    placeholder="Bijv. België"
                   />
-                  @if (datacenterForm.location().touched() && datacenterForm.location().errors().length) {
-                    <div class="invalid-feedback d-block">{{ datacenterForm.location().errors()[0].message }}</div>
+                  @if ((datacenterForm.country().touched() || datacenterForm.country().dirty()) && datacenterForm.country().errors().length) {
+                    <div id="dc-country-error" class="invalid-feedback d-block">{{ datacenterForm.country().errors()[0].message }}</div>
                   }
                 </div>
                 <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
@@ -392,7 +466,7 @@
               <thead>
                 <tr>
                   <th scope="col">Naam</th>
-                  <th scope="col">Locatie</th>
+                  <th scope="col">Adres</th>
                   @if (canEdit()) {
                     <th scope="col" class="text-end">Acties</th>
                   }
@@ -402,7 +476,7 @@
                 @for (dc of admin.datacenters(); track dc.id) {
                   <tr>
                     <td class="fw-semibold">{{ dc.name }}</td>
-                    <td>{{ dc.location }}</td>
+                    <td>{{ formatAddress(dc) }}</td>
                     @if (canEdit()) {
                       <td class="text-end">
                         <div class="d-inline-flex gap-2">

@@ -63,12 +63,13 @@
                     id="profile-first-name"
                     type="text"
                     class="form-control"
+                    appRestrictInput="name"
                     [formField]="profileForm.first_name"
-                    [class.is-invalid]="profileForm.first_name().touched() && profileForm.first_name().invalid()"
-                    [attr.aria-invalid]="profileForm.first_name().touched() && profileForm.first_name().invalid()"
+                    [class.is-invalid]="(profileForm.first_name().touched() || profileForm.first_name().dirty()) && profileForm.first_name().invalid()"
+                    [attr.aria-invalid]="(profileForm.first_name().touched() || profileForm.first_name().dirty()) && profileForm.first_name().invalid()"
                     aria-describedby="profile-first-name-err"
                   />
-                  @if (profileForm.first_name().touched() && profileForm.first_name().errors().length) {
+                  @if ((profileForm.first_name().touched() || profileForm.first_name().dirty()) && profileForm.first_name().errors().length) {
                     <div id="profile-first-name-err" class="invalid-feedback d-block">
                       {{ profileForm.first_name().errors()[0].message }}
                     </div>
@@ -81,12 +82,13 @@
                     id="profile-last-name"
                     type="text"
                     class="form-control"
+                    appRestrictInput="name"
                     [formField]="profileForm.last_name"
-                    [class.is-invalid]="profileForm.last_name().touched() && profileForm.last_name().invalid()"
-                    [attr.aria-invalid]="profileForm.last_name().touched() && profileForm.last_name().invalid()"
+                    [class.is-invalid]="(profileForm.last_name().touched() || profileForm.last_name().dirty()) && profileForm.last_name().invalid()"
+                    [attr.aria-invalid]="(profileForm.last_name().touched() || profileForm.last_name().dirty()) && profileForm.last_name().invalid()"
                     aria-describedby="profile-last-name-err"
                   />
-                  @if (profileForm.last_name().touched() && profileForm.last_name().errors().length) {
+                  @if ((profileForm.last_name().touched() || profileForm.last_name().dirty()) && profileForm.last_name().errors().length) {
                     <div id="profile-last-name-err" class="invalid-feedback d-block">
                       {{ profileForm.last_name().errors()[0].message }}
                     </div>
@@ -101,11 +103,11 @@
                   type="email"
                   class="form-control"
                   [formField]="profileForm.email"
-                  [class.is-invalid]="profileForm.email().touched() && profileForm.email().invalid()"
-                  [attr.aria-invalid]="profileForm.email().touched() && profileForm.email().invalid()"
+                  [class.is-invalid]="(profileForm.email().touched() || profileForm.email().dirty()) && profileForm.email().invalid()"
+                  [attr.aria-invalid]="(profileForm.email().touched() || profileForm.email().dirty()) && profileForm.email().invalid()"
                   aria-describedby="profile-email-err"
                 />
-                @if (profileForm.email().touched() && profileForm.email().errors().length) {
+                @if ((profileForm.email().touched() || profileForm.email().dirty()) && profileForm.email().errors().length) {
                   <div id="profile-email-err" class="invalid-feedback d-block">
                     {{ profileForm.email().errors()[0].message }}
                   </div>
@@ -118,21 +120,61 @@
                   id="profile-phone"
                   type="tel"
                   class="form-control"
+                  appRestrictInput="phone"
                   placeholder="+32 ..."
                   [formField]="profileForm.phone"
+                  [class.is-invalid]="(profileForm.phone().touched() || profileForm.phone().dirty()) && profileForm.phone().invalid()"
+                  [attr.aria-invalid]="(profileForm.phone().touched() || profileForm.phone().dirty()) && profileForm.phone().invalid()"
+                  aria-describedby="profile-phone-err"
                 />
+                @if ((profileForm.phone().touched() || profileForm.phone().dirty()) && profileForm.phone().errors().length) {
+                  <div id="profile-phone-err" class="invalid-feedback d-block">
+                    {{ profileForm.phone().errors()[0].message }}
+                  </div>
+                }
               </div>
 
               @if (isBadgeowner()) {
-                <div>
-                  <label for="profile-emergency" class="form-label fw-semibold">Noodcontact</label>
-                  <input
-                    id="profile-emergency"
-                    type="text"
-                    class="form-control"
-                    placeholder="Naam en telefoonnummer voor noodgevallen"
-                    [formField]="profileForm.emergency_contact"
-                  />
+                <div class="row g-3">
+                  <div class="col-12 col-sm-6">
+                    <label for="profile-emergency-name" class="form-label fw-semibold">Noodcontact (naam)</label>
+                    <input
+                      id="profile-emergency-name"
+                      type="text"
+                      class="form-control"
+                      appRestrictInput="name"
+                      placeholder="Bijv. Marie Peeters"
+                      [formField]="profileForm.emergency_contact_name"
+                      [class.is-invalid]="(profileForm.emergency_contact_name().touched() || profileForm.emergency_contact_name().dirty()) && profileForm.emergency_contact_name().invalid()"
+                      [attr.aria-invalid]="(profileForm.emergency_contact_name().touched() || profileForm.emergency_contact_name().dirty()) && profileForm.emergency_contact_name().invalid()"
+                      aria-describedby="profile-emergency-name-err"
+                    />
+                    @if ((profileForm.emergency_contact_name().touched() || profileForm.emergency_contact_name().dirty()) && profileForm.emergency_contact_name().errors().length) {
+                      <div id="profile-emergency-name-err" class="invalid-feedback d-block">
+                        {{ profileForm.emergency_contact_name().errors()[0].message }}
+                      </div>
+                    }
+                  </div>
+
+                  <div class="col-12 col-sm-6">
+                    <label for="profile-emergency-phone" class="form-label fw-semibold">Noodcontact (telefoon)</label>
+                    <input
+                      id="profile-emergency-phone"
+                      type="tel"
+                      class="form-control"
+                      appRestrictInput="phone"
+                      placeholder="+32 ..."
+                      [formField]="profileForm.emergency_contact_phone"
+                      [class.is-invalid]="(profileForm.emergency_contact_phone().touched() || profileForm.emergency_contact_phone().dirty()) && profileForm.emergency_contact_phone().invalid()"
+                      [attr.aria-invalid]="(profileForm.emergency_contact_phone().touched() || profileForm.emergency_contact_phone().dirty()) && profileForm.emergency_contact_phone().invalid()"
+                      aria-describedby="profile-emergency-phone-err"
+                    />
+                    @if ((profileForm.emergency_contact_phone().touched() || profileForm.emergency_contact_phone().dirty()) && profileForm.emergency_contact_phone().errors().length) {
+                      <div id="profile-emergency-phone-err" class="invalid-feedback d-block">
+                        {{ profileForm.emergency_contact_phone().errors()[0].message }}
+                      </div>
+                    }
+                  </div>
                 </div>
               }
 
@@ -182,8 +224,11 @@
               <dt class="col-5 text-muted-slate">Geldig tot</dt>
               <dd class="col-7 mb-0 fw-semibold">{{ formatDateTime(activeBadge.valid_until) }}</dd>
 
-              <dt class="col-5 text-muted-slate">Noodcontact</dt>
-              <dd class="col-7 mb-0">{{ activeBadge.emergency_contact || 'Niet opgegeven' }}</dd>
+              <dt class="col-5 text-muted-slate">Noodcontact (naam)</dt>
+              <dd class="col-7 mb-0">{{ activeBadge.emergency_contact_name || 'Niet opgegeven' }}</dd>
+
+              <dt class="col-5 text-muted-slate">Noodcontact (telefoon)</dt>
+              <dd class="col-7 mb-0">{{ activeBadge.emergency_contact_phone || 'Niet opgegeven' }}</dd>
             </dl>
 
             @if (activeBadge.status !== 'active') {
@@ -237,4 +282,105 @@
       </div>
     }
   </div>
+
+  <!-- Wachtwoord wijzigen (zichtbaar voor alle rollen) -->
+  <section class="dc-card overflow-hidden" aria-label="Wachtwoord wijzigen">
+    <div class="dc-card-header">
+      <h2 class="h5 fw-bold mb-0">Wachtwoord wijzigen</h2>
+      <p class="small text-muted-slate mb-0">
+        Kies een sterk nieuw wachtwoord van minimaal 8 tekens voor uw account.
+      </p>
+    </div>
+
+    <div class="p-4">
+      @if (passwordSuccess()) {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="status" aria-live="polite">
+          {{ passwordSuccess() }}
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Melding sluiten"
+            (click)="passwordSuccess.set(null)"
+          ></button>
+        </div>
+      }
+
+      @if (passwordError()) {
+        <div class="alert alert-danger mb-3" role="alert" aria-live="assertive">
+          {{ passwordError() }}
+        </div>
+      }
+
+      <form [formRoot]="passwordForm" class="row g-3" data-testid="password-change-form">
+        <div class="col-12 col-md-4">
+          <label for="pwd-current" class="form-label fw-semibold">Huidig wachtwoord</label>
+          <input
+            id="pwd-current"
+            type="password"
+            autocomplete="current-password"
+            class="form-control"
+            [formField]="passwordForm.current_password"
+            [class.is-invalid]="(passwordForm.current_password().touched() || passwordForm.current_password().dirty()) && passwordForm.current_password().invalid()"
+            [attr.aria-invalid]="(passwordForm.current_password().touched() || passwordForm.current_password().dirty()) && passwordForm.current_password().invalid()"
+            aria-describedby="pwd-current-err"
+          />
+          @if ((passwordForm.current_password().touched() || passwordForm.current_password().dirty()) && passwordForm.current_password().errors().length) {
+            <div id="pwd-current-err" class="invalid-feedback d-block">
+              {{ passwordForm.current_password().errors()[0].message }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label for="pwd-new" class="form-label fw-semibold">Nieuw wachtwoord</label>
+          <input
+            id="pwd-new"
+            type="password"
+            autocomplete="new-password"
+            class="form-control"
+            placeholder="Minimaal 8 tekens"
+            [formField]="passwordForm.new_password"
+            [class.is-invalid]="(passwordForm.new_password().touched() || passwordForm.new_password().dirty()) && passwordForm.new_password().invalid()"
+            [attr.aria-invalid]="(passwordForm.new_password().touched() || passwordForm.new_password().dirty()) && passwordForm.new_password().invalid()"
+            aria-describedby="pwd-new-err"
+          />
+          @if ((passwordForm.new_password().touched() || passwordForm.new_password().dirty()) && passwordForm.new_password().errors().length) {
+            <div id="pwd-new-err" class="invalid-feedback d-block">
+              {{ passwordForm.new_password().errors()[0].message }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label for="pwd-confirm" class="form-label fw-semibold">Bevestig nieuw wachtwoord</label>
+          <input
+            id="pwd-confirm"
+            type="password"
+            autocomplete="new-password"
+            class="form-control"
+            [formField]="passwordForm.confirm_password"
+            [class.is-invalid]="(passwordForm.confirm_password().touched() || passwordForm.confirm_password().dirty()) && passwordForm.confirm_password().invalid()"
+            [attr.aria-invalid]="(passwordForm.confirm_password().touched() || passwordForm.confirm_password().dirty()) && passwordForm.confirm_password().invalid()"
+            aria-describedby="pwd-confirm-err"
+          />
+          @if ((passwordForm.confirm_password().touched() || passwordForm.confirm_password().dirty()) && passwordForm.confirm_password().errors().length) {
+            <div id="pwd-confirm-err" class="invalid-feedback d-block">
+              {{ passwordForm.confirm_password().errors()[0].message }}
+            </div>
+          }
+        </div>
+
+        <div class="col-12 d-flex justify-content-end pt-2">
+          <button type="submit" class="btn btn-primary fw-semibold" [disabled]="isChangingPassword()">
+            @if (isChangingPassword()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              <span>Wijzigen...</span>
+            } @else {
+              <span>Wachtwoord wijzigen</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
 </div>

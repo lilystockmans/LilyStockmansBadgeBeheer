@@ -17,8 +17,14 @@ import {
   CreateBadgeownerPayload,
   UpdateBadgeownerPayload,
 } from '../../core/badgeowner.service';
+import { InputRestrictDirective } from '../../core/input-restrict.directive';
 import { BadgeStatus, BadgeType, Badgeowner, Serverroom } from '../../core/models';
 import { startSmartPolling } from '../../core/polling';
+import {
+  validateBadgeCode,
+  validatePersonName,
+  validatePhone,
+} from '../../core/validators';
 
 interface BadgeownerFormModel {
   first_name: string;
@@ -32,7 +38,8 @@ interface BadgeownerFormModel {
   status: BadgeStatus;
   valid_from: string;
   valid_until: string;
-  emergency_contact: string;
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
 }
 
 export interface HallRoomGroup {
@@ -70,7 +77,8 @@ function createEmptyFormModel(defaultCompanyId = ''): BadgeownerFormModel {
     status: 'active',
     valid_from: toDatetimeLocal(new Date().toISOString()),
     valid_until: '',
-    emergency_contact: '',
+    emergency_contact_name: '',
+    emergency_contact_phone: '',
   };
 }
 
@@ -81,7 +89,7 @@ function createEmptyFormModel(defaultCompanyId = ''): BadgeownerFormModel {
  */
 @Component({
   selector: 'app-badgeowners',
-  imports: [FormField, FormRoot],
+  imports: [FormField, FormRoot, InputRestrictDirective],
   templateUrl: './badgeowners.component.html',
   styleUrl: './badgeowners.component.css',
 })
@@ -181,9 +189,21 @@ export class BadgeownersComponent implements OnInit {
     this.formModel,
     (p) => {
       required(p.first_name, { message: 'Voornaam is verplicht.' });
+      validate(p.first_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Voornaam');
+        return message ? { kind: 'personName', message } : undefined;
+      });
       required(p.last_name, { message: 'Achternaam is verplicht.' });
+      validate(p.last_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Achternaam');
+        return message ? { kind: 'personName', message } : undefined;
+      });
       required(p.email, { message: 'E-mailadres is verplicht.' });
       email(p.email, { message: 'Voer een geldig e-mailadres in.' });
+      validate(p.phone, ({ value }) => {
+        const message = validatePhone(value());
+        return message ? { kind: 'phone', message } : undefined;
+      });
 
       // Password is required on create; optional on edit unless the user enters a new one.
       required(p.password, {
@@ -203,11 +223,26 @@ export class BadgeownersComponent implements OnInit {
 
       required(p.badge_code, { message: 'Badgecode is verplicht.' });
       maxLength(p.badge_code, 64, { message: 'Badgecode mag maximaal 64 tekens bevatten.' });
+      validate(p.badge_code, ({ value }) => {
+        if (!value().trim()) {
+          return undefined;
+        }
+        const message = validateBadgeCode(value());
+        return message ? { kind: 'badgeCode', message } : undefined;
+      });
       required(p.valid_from, { message: 'Begindatum is verplicht.' });
 
       required(p.valid_until, {
-        when: ({ valueOf }) => valueOf(p.badge_type) === 'temporary',
-        message: 'Einddatum is verplicht voor een tijdelijke badge.',
+        message: 'Einddatum (geldig tot) is altijd verplicht.',
+      });
+
+      validate(p.emergency_contact_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Naam noodcontact');
+        return message ? { kind: 'emergencyContactName', message } : undefined;
+      });
+      validate(p.emergency_contact_phone, ({ value }) => {
+        const message = validatePhone(value());
+        return message ? { kind: 'emergencyContactPhone', message } : undefined;
       });
 
       validate(p.valid_until, ({ value, valueOf }) => {
@@ -327,7 +362,8 @@ export class BadgeownersComponent implements OnInit {
       status: badgeowner.status,
       valid_from: toDatetimeLocal(badgeowner.valid_from),
       valid_until: toDatetimeLocal(badgeowner.valid_until),
-      emergency_contact: badgeowner.emergency_contact ?? '',
+      emergency_contact_name: badgeowner.emergency_contact_name ?? '',
+      emergency_contact_phone: badgeowner.emergency_contact_phone ?? '',
     });
   }
 
@@ -446,7 +482,7 @@ export class BadgeownersComponent implements OnInit {
 
   protected formatDateTime(value: string | null | undefined): string {
     if (!value) {
-      return 'Onbeperkt';
+      return 'Niet ingesteld';
     }
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) {
@@ -507,7 +543,7 @@ export class BadgeownersComponent implements OnInit {
     try {
       const value = this.formModel();
       const validFromIso = fromDatetimeLocal(value.valid_from) ?? new Date().toISOString();
-      const validUntilIso = fromDatetimeLocal(value.valid_until);
+      const validUntilIso = fromDatetimeLocal(value.valid_until) ?? '';
       const selectedRooms = this.selectedRoomIds();
 
       if (this.formMode() === 'create') {
@@ -523,7 +559,8 @@ export class BadgeownersComponent implements OnInit {
           status: value.status,
           valid_from: validFromIso,
           valid_until: validUntilIso,
-          emergency_contact: value.emergency_contact.trim() || null,
+          emergency_contact_name: value.emergency_contact_name.trim() || null,
+          emergency_contact_phone: value.emergency_contact_phone.trim() || null,
           serverroom_ids: selectedRooms,
         };
 
@@ -550,7 +587,8 @@ export class BadgeownersComponent implements OnInit {
           status: value.status,
           valid_from: validFromIso,
           valid_until: validUntilIso,
-          emergency_contact: value.emergency_contact.trim() || null,
+          emergency_contact_name: value.emergency_contact_name.trim() || null,
+          emergency_contact_phone: value.emergency_contact_phone.trim() || null,
           serverroom_ids: selectedRooms,
         };
 

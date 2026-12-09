@@ -8,12 +8,15 @@ import {
   form,
   minLength,
   required,
+  validate,
 } from '@angular/forms/signals';
 import { AdminService } from '../../core/admin.service';
 import { ApiError } from '../../core/api';
 import { AuthService } from '../../core/auth.service';
+import { InputRestrictDirective } from '../../core/input-restrict.directive';
 import { RoleName, UserAccount } from '../../core/models';
 import { startSmartPolling } from '../../core/polling';
+import { validatePersonName, validatePhone } from '../../core/validators';
 
 interface UserFormModel {
   first_name: string;
@@ -61,7 +64,7 @@ function createEmptyUserModel(defaultRole: RoleName): UserFormModel {
  */
 @Component({
   selector: 'app-clients',
-  imports: [DatePipe, FormField, FormRoot],
+  imports: [DatePipe, FormField, FormRoot, InputRestrictDirective],
   templateUrl: './clients.component.html',
   styleUrl: './clients.component.css',
 })
@@ -89,9 +92,21 @@ export class ClientsComponent implements OnInit {
     this.userModel,
     (schemaPath) => {
       required(schemaPath.first_name, { message: 'Voornaam is verplicht.' });
+      validate(schemaPath.first_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Voornaam');
+        return message ? { kind: 'personName', message } : undefined;
+      });
       required(schemaPath.last_name, { message: 'Achternaam is verplicht.' });
+      validate(schemaPath.last_name, ({ value }) => {
+        const message = validatePersonName(value(), 'Achternaam');
+        return message ? { kind: 'personName', message } : undefined;
+      });
       required(schemaPath.email, { message: 'E-mailadres is verplicht.' });
       email(schemaPath.email, { message: 'Voer een geldig e-mailadres in.' });
+      validate(schemaPath.phone, ({ value }) => {
+        const message = validatePhone(value());
+        return message ? { kind: 'phone', message } : undefined;
+      });
 
       // Password is required on create, and optional on edit unless the user enters a new one.
       required(schemaPath.password, {

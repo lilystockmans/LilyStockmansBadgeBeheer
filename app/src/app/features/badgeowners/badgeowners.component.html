@@ -162,12 +162,13 @@
                 id="bo-first-name"
                 type="text"
                 class="form-control"
+                appRestrictInput="name"
                 [formField]="badgeForm.first_name"
-                [class.is-invalid]="badgeForm.first_name().touched() && badgeForm.first_name().invalid()"
-                [attr.aria-invalid]="badgeForm.first_name().touched() && badgeForm.first_name().invalid()"
+                [class.is-invalid]="(badgeForm.first_name().touched() || badgeForm.first_name().dirty()) && badgeForm.first_name().invalid()"
+                [attr.aria-invalid]="(badgeForm.first_name().touched() || badgeForm.first_name().dirty()) && badgeForm.first_name().invalid()"
                 aria-describedby="bo-first-name-err"
               />
-              @if (badgeForm.first_name().touched() && badgeForm.first_name().errors().length) {
+              @if ((badgeForm.first_name().touched() || badgeForm.first_name().dirty()) && badgeForm.first_name().errors().length) {
                 <div id="bo-first-name-err" class="invalid-feedback d-block">
                   {{ badgeForm.first_name().errors()[0].message }}
                 </div>
@@ -180,12 +181,13 @@
                 id="bo-last-name"
                 type="text"
                 class="form-control"
+                appRestrictInput="name"
                 [formField]="badgeForm.last_name"
-                [class.is-invalid]="badgeForm.last_name().touched() && badgeForm.last_name().invalid()"
-                [attr.aria-invalid]="badgeForm.last_name().touched() && badgeForm.last_name().invalid()"
+                [class.is-invalid]="(badgeForm.last_name().touched() || badgeForm.last_name().dirty()) && badgeForm.last_name().invalid()"
+                [attr.aria-invalid]="(badgeForm.last_name().touched() || badgeForm.last_name().dirty()) && badgeForm.last_name().invalid()"
                 aria-describedby="bo-last-name-err"
               />
-              @if (badgeForm.last_name().touched() && badgeForm.last_name().errors().length) {
+              @if ((badgeForm.last_name().touched() || badgeForm.last_name().dirty()) && badgeForm.last_name().errors().length) {
                 <div id="bo-last-name-err" class="invalid-feedback d-block">
                   {{ badgeForm.last_name().errors()[0].message }}
                 </div>
@@ -199,11 +201,11 @@
                 type="email"
                 class="form-control"
                 [formField]="badgeForm.email"
-                [class.is-invalid]="badgeForm.email().touched() && badgeForm.email().invalid()"
-                [attr.aria-invalid]="badgeForm.email().touched() && badgeForm.email().invalid()"
+                [class.is-invalid]="(badgeForm.email().touched() || badgeForm.email().dirty()) && badgeForm.email().invalid()"
+                [attr.aria-invalid]="(badgeForm.email().touched() || badgeForm.email().dirty()) && badgeForm.email().invalid()"
                 aria-describedby="bo-email-err"
               />
-              @if (badgeForm.email().touched() && badgeForm.email().errors().length) {
+              @if ((badgeForm.email().touched() || badgeForm.email().dirty()) && badgeForm.email().errors().length) {
                 <div id="bo-email-err" class="invalid-feedback d-block">
                   {{ badgeForm.email().errors()[0].message }}
                 </div>
@@ -216,9 +218,18 @@
                 id="bo-phone"
                 type="tel"
                 class="form-control"
+                appRestrictInput="phone"
                 placeholder="+32 ..."
                 [formField]="badgeForm.phone"
+                [class.is-invalid]="(badgeForm.phone().touched() || badgeForm.phone().dirty()) && badgeForm.phone().invalid()"
+                [attr.aria-invalid]="(badgeForm.phone().touched() || badgeForm.phone().dirty()) && badgeForm.phone().invalid()"
+                aria-describedby="bo-phone-err"
               />
+              @if ((badgeForm.phone().touched() || badgeForm.phone().dirty()) && badgeForm.phone().errors().length) {
+                <div id="bo-phone-err" class="invalid-feedback d-block">
+                  {{ badgeForm.phone().errors()[0].message }}
+                </div>
+              }
             </div>
 
             <div class="col-12 col-md-6">
@@ -234,11 +245,11 @@
                 autocomplete="new-password"
                 class="form-control"
                 [formField]="badgeForm.password"
-                [class.is-invalid]="badgeForm.password().touched() && badgeForm.password().invalid()"
-                [attr.aria-invalid]="badgeForm.password().touched() && badgeForm.password().invalid()"
+                [class.is-invalid]="(badgeForm.password().touched() || badgeForm.password().dirty()) && badgeForm.password().invalid()"
+                [attr.aria-invalid]="(badgeForm.password().touched() || badgeForm.password().dirty()) && badgeForm.password().invalid()"
                 aria-describedby="bo-password-err"
               />
-              @if (badgeForm.password().touched() && badgeForm.password().errors().length) {
+              @if ((badgeForm.password().touched() || badgeForm.password().dirty()) && badgeForm.password().errors().length) {
                 <div id="bo-password-err" class="invalid-feedback d-block">
                   {{ badgeForm.password().errors()[0].message }}
                 </div>
@@ -253,8 +264,8 @@
                   class="form-select"
                   [formField]="badgeForm.company_id"
                   (change)="onCompanySelectionChange()"
-                  [class.is-invalid]="badgeForm.company_id().touched() && badgeForm.company_id().invalid()"
-                  [attr.aria-invalid]="badgeForm.company_id().touched() && badgeForm.company_id().invalid()"
+                  [class.is-invalid]="(badgeForm.company_id().touched() || badgeForm.company_id().dirty()) && badgeForm.company_id().invalid()"
+                  [attr.aria-invalid]="(badgeForm.company_id().touched() || badgeForm.company_id().dirty()) && badgeForm.company_id().invalid()"
                   aria-describedby="bo-company-err"
                 >
                   <option value="">Kies een bedrijf...</option>
@@ -262,7 +273,7 @@
                     <option [value]="company.id">{{ company.name }}</option>
                   }
                 </select>
-                @if (badgeForm.company_id().touched() && badgeForm.company_id().errors().length) {
+                @if ((badgeForm.company_id().touched() || badgeForm.company_id().dirty()) && badgeForm.company_id().errors().length) {
                   <div id="bo-company-err" class="invalid-feedback d-block">
                     {{ badgeForm.company_id().errors()[0].message }}
                   </div>
@@ -276,13 +287,16 @@
                 id="bo-badge-code"
                 type="text"
                 class="form-control font-monospace"
-                placeholder="bv. CN-2026-004"
+                placeholder="bv. BADGE-CN-004"
                 [formField]="badgeForm.badge_code"
-                [class.is-invalid]="badgeForm.badge_code().touched() && badgeForm.badge_code().invalid()"
-                [attr.aria-invalid]="badgeForm.badge_code().touched() && badgeForm.badge_code().invalid()"
-                aria-describedby="bo-badge-code-err"
+                [class.is-invalid]="(badgeForm.badge_code().touched() || badgeForm.badge_code().dirty()) && badgeForm.badge_code().invalid()"
+                [attr.aria-invalid]="(badgeForm.badge_code().touched() || badgeForm.badge_code().dirty()) && badgeForm.badge_code().invalid()"
+                aria-describedby="bo-badge-code-help bo-badge-code-err"
               />
-              @if (badgeForm.badge_code().touched() && badgeForm.badge_code().errors().length) {
+              <div id="bo-badge-code-help" class="form-text">
+                Formaat: BADGE-XX-001 (prefix BADGE-, 2–4 hoofdletters bedrijfscode, 3–4 cijfers)
+              </div>
+              @if ((badgeForm.badge_code().touched() || badgeForm.badge_code().dirty()) && badgeForm.badge_code().errors().length) {
                 <div id="bo-badge-code-err" class="invalid-feedback d-block">
                   {{ badgeForm.badge_code().errors()[0].message }}
                 </div>
@@ -314,11 +328,11 @@
                 type="datetime-local"
                 class="form-control"
                 [formField]="badgeForm.valid_from"
-                [class.is-invalid]="badgeForm.valid_from().touched() && badgeForm.valid_from().invalid()"
-                [attr.aria-invalid]="badgeForm.valid_from().touched() && badgeForm.valid_from().invalid()"
+                [class.is-invalid]="(badgeForm.valid_from().touched() || badgeForm.valid_from().dirty()) && badgeForm.valid_from().invalid()"
+                [attr.aria-invalid]="(badgeForm.valid_from().touched() || badgeForm.valid_from().dirty()) && badgeForm.valid_from().invalid()"
                 aria-describedby="bo-valid-from-err"
               />
-              @if (badgeForm.valid_from().touched() && badgeForm.valid_from().errors().length) {
+              @if ((badgeForm.valid_from().touched() || badgeForm.valid_from().dirty()) && badgeForm.valid_from().errors().length) {
                 <div id="bo-valid-from-err" class="invalid-feedback d-block">
                   {{ badgeForm.valid_from().errors()[0].message }}
                 </div>
@@ -327,23 +341,18 @@
 
             <div class="col-12 col-md-4">
               <label for="bo-valid-until" class="form-label fw-semibold">
-                Geldig tot
-                @if (formModel().badge_type === 'temporary') {
-                  <span class="text-danger">*</span>
-                } @else {
-                  <span class="text-muted-slate fw-normal small">(optioneel)</span>
-                }
+                Geldig tot <span class="text-danger">*</span>
               </label>
               <input
                 id="bo-valid-until"
                 type="datetime-local"
                 class="form-control"
                 [formField]="badgeForm.valid_until"
-                [class.is-invalid]="badgeForm.valid_until().touched() && badgeForm.valid_until().invalid()"
-                [attr.aria-invalid]="badgeForm.valid_until().touched() && badgeForm.valid_until().invalid()"
+                [class.is-invalid]="(badgeForm.valid_until().touched() || badgeForm.valid_until().dirty()) && badgeForm.valid_until().invalid()"
+                [attr.aria-invalid]="(badgeForm.valid_until().touched() || badgeForm.valid_until().dirty()) && badgeForm.valid_until().invalid()"
                 aria-describedby="bo-valid-until-err"
               />
-              @if (badgeForm.valid_until().touched() && badgeForm.valid_until().errors().length) {
+              @if ((badgeForm.valid_until().touched() || badgeForm.valid_until().dirty()) && badgeForm.valid_until().errors().length) {
                 <div id="bo-valid-until-err" class="invalid-feedback d-block">
                   {{ badgeForm.valid_until().errors()[0].message }}
                 </div>
@@ -351,14 +360,43 @@
             </div>
 
             <div class="col-12 col-md-4">
-              <label for="bo-emergency" class="form-label fw-semibold">Noodcontact</label>
+              <label for="bo-emergency-name" class="form-label fw-semibold">Noodcontact (naam)</label>
               <input
-                id="bo-emergency"
+                id="bo-emergency-name"
                 type="text"
                 class="form-control"
-                placeholder="Naam en telefoonnummer"
-                [formField]="badgeForm.emergency_contact"
+                appRestrictInput="name"
+                placeholder="Bijv. Marie Peeters"
+                [formField]="badgeForm.emergency_contact_name"
+                [class.is-invalid]="(badgeForm.emergency_contact_name().touched() || badgeForm.emergency_contact_name().dirty()) && badgeForm.emergency_contact_name().invalid()"
+                [attr.aria-invalid]="(badgeForm.emergency_contact_name().touched() || badgeForm.emergency_contact_name().dirty()) && badgeForm.emergency_contact_name().invalid()"
+                aria-describedby="bo-emergency-name-err"
               />
+              @if ((badgeForm.emergency_contact_name().touched() || badgeForm.emergency_contact_name().dirty()) && badgeForm.emergency_contact_name().errors().length) {
+                <div id="bo-emergency-name-err" class="invalid-feedback d-block">
+                  {{ badgeForm.emergency_contact_name().errors()[0].message }}
+                </div>
+              }
+            </div>
+
+            <div class="col-12 col-md-4">
+              <label for="bo-emergency-phone" class="form-label fw-semibold">Noodcontact (telefoon)</label>
+              <input
+                id="bo-emergency-phone"
+                type="tel"
+                class="form-control"
+                appRestrictInput="phone"
+                placeholder="+32 ..."
+                [formField]="badgeForm.emergency_contact_phone"
+                [class.is-invalid]="(badgeForm.emergency_contact_phone().touched() || badgeForm.emergency_contact_phone().dirty()) && badgeForm.emergency_contact_phone().invalid()"
+                [attr.aria-invalid]="(badgeForm.emergency_contact_phone().touched() || badgeForm.emergency_contact_phone().dirty()) && badgeForm.emergency_contact_phone().invalid()"
+                aria-describedby="bo-emergency-phone-err"
+              />
+              @if ((badgeForm.emergency_contact_phone().touched() || badgeForm.emergency_contact_phone().dirty()) && badgeForm.emergency_contact_phone().errors().length) {
+                <div id="bo-emergency-phone-err" class="invalid-feedback d-block">
+                  {{ badgeForm.emergency_contact_phone().errors()[0].message }}
+                </div>
+              }
             </div>
           </div>
 
@@ -637,8 +675,11 @@
               <dt class="col-5 text-muted-slate">Geldig tot</dt>
               <dd class="col-7 mb-0">{{ formatDateTime(details.valid_until) }}</dd>
 
-              <dt class="col-5 text-muted-slate">Noodcontact</dt>
-              <dd class="col-7 mb-0">{{ details.emergency_contact || 'Niet opgegeven' }}</dd>
+              <dt class="col-5 text-muted-slate">Noodcontact (naam)</dt>
+              <dd class="col-7 mb-0">{{ details.emergency_contact_name || 'Niet opgegeven' }}</dd>
+
+              <dt class="col-5 text-muted-slate">Noodcontact (telefoon)</dt>
+              <dd class="col-7 mb-0">{{ details.emergency_contact_phone || 'Niet opgegeven' }}</dd>
             </dl>
 
             <hr class="my-1" />

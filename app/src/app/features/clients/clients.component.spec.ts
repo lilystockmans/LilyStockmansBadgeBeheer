@@ -220,9 +220,19 @@ describe('ClientsComponent', () => {
       input.dispatchEvent(new Event('input'));
     };
 
+    // Immediate name & phone validation feedback via dirty().
+    setInput('#user-first-name', 'Sofie3');
+    setInput('#user-last-name', 'Vermeulen9');
+    setInput('#user-phone', 'bel-000');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Voornaam mag geen cijfers bevatten.');
+    expect(el.textContent).toContain('Achternaam mag geen cijfers bevatten.');
+    expect(el.textContent).toContain('Telefoonnummer mag geen letters bevatten.');
+
     setInput('#user-first-name', 'Sofie');
     setInput('#user-last-name', 'Vermeulen');
     setInput('#user-email', 'sofie@datavault.be');
+    setInput('#user-phone', '');
     setInput('#user-password', 'Geheim123!');
 
     const roleSelect = el.querySelector('#user-role') as HTMLSelectElement;
