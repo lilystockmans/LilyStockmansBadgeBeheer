@@ -1,0 +1,391 @@
+# DC BadgeBeheer REST API - HTTP Requests
+# Compatibel met VS Code REST Client en Insomnia Import (File -> Import).
+# Tip: Voer in VS Code REST Client eerst de login-requests uit zodat @*Token variabelen
+# automatisch worden ingevuld, of stel de variabelen in als Insomnia Environment.
+
+@baseUrl = http://localhost:3000
+@scannerKey = dev_scanner_key_dc_entry_2026
+
+@superadminToken = {{loginSuperadmin.response.body.token}}
+@nocToken = {{loginNoc.response.body.token}}
+@securityToken = {{loginSecurity.response.body.token}}
+@clientToken = {{loginClient.response.body.token}}
+@badgeownerToken = {{loginBadgeowner.response.body.token}}
+
+### Health Check
+GET {{baseUrl}}/health
+
+### ============================================================================
+### AUTHENTICATIE & ROLLEN
+### ============================================================================
+
+# @name loginSuperadmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "superadmin@dcbadge.be",
+  "password": "Admin123!"
+}
+
+### Login NOC Admin
+# @name loginNoc
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "noc@dcbadge.be",
+  "password": "Noc1234!"
+}
+
+### Login Security
+# @name loginSecurity
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "security@dcbadge.be",
+  "password": "Sec1234!"
+}
+
+### Login Client (CloudNova NV)
+# @name loginClient
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "client@cloudnova.be",
+  "password": "Client123!"
+}
+
+### Login Badgeowner (Jan Peeters - CloudNova NV)
+# @name loginBadgeowner
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jan.peeters@cloudnova.be",
+  "password": "Badge123!"
+}
+
+### Huidige ingelogde gebruiker (+ badge-info voor badgeowner)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{badgeownerToken}}
+
+### Overzicht rollen en genormaliseerde access levels
+GET {{baseUrl}}/roles
+Authorization: Bearer {{superadminToken}}
+
+### ============================================================================
+### BEDRIJVEN (/companies)
+### ============================================================================
+
+### Lijst van bedrijven (superadmin ziet alle bedrijven; client ziet enkel eigen bedrijf)
+GET {{baseUrl}}/companies
+Authorization: Bearer {{superadminToken}}
+
+### Bedrijf aanmaken (enkel superadmin -> 201)
+# @name createCompany
+POST {{baseUrl}}/companies
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "NordicCloud BV",
+  "contact_email": "ops@nordiccloud.be"
+}
+
+### Bedrijf bijwerken (enkel superadmin -> 200)
+PATCH {{baseUrl}}/companies/{{createCompany.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "NordicCloud Europe BV",
+  "contact_email": "noc@nordiccloud.be"
+}
+
+### Bedrijf verwijderen (enkel superadmin -> 204)
+DELETE {{baseUrl}}/companies/{{createCompany.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+
+### ============================================================================
+### DATACENTERS (/datacenters)
+### ============================================================================
+
+### Lijst van datacenters
+GET {{baseUrl}}/datacenters
+Authorization: Bearer {{superadminToken}}
+
+### Datacenter aanmaken (enkel superadmin -> 201)
+# @name createDatacenter
+POST {{baseUrl}}/datacenters
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "DC-Gent-03",
+  "location": "Gent, Technologiepark 88"
+}
+
+### Datacenter bijwerken (enkel superadmin -> 200)
+PATCH {{baseUrl}}/datacenters/{{createDatacenter.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "location": "Gent, Technologiepark-Zwijnaarde 88"
+}
+
+### Datacenter verwijderen (enkel superadmin -> 204)
+DELETE {{baseUrl}}/datacenters/{{createDatacenter.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+
+### ============================================================================
+### ZALEN (/halls)
+### ============================================================================
+
+### Lijst van zalen (optioneel filteren op ?datacenter_id=1)
+GET {{baseUrl}}/halls?datacenter_id=1
+Authorization: Bearer {{superadminToken}}
+
+### Zaal aanmaken (enkel superadmin -> 201)
+# @name createHall
+POST {{baseUrl}}/halls
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "Zaal A3",
+  "datacenter_id": 1
+}
+
+### Zaal bijwerken (enkel superadmin -> 200)
+PATCH {{baseUrl}}/halls/{{createHall.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "Zaal A3-West"
+}
+
+### Zaal verwijderen (enkel superadmin -> 204)
+DELETE {{baseUrl}}/halls/{{createHall.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+
+### ============================================================================
+### SERVERRUIMTES (/serverrooms)
+### ============================================================================
+
+### Lijst van serverruimtes (gefilterd op rol/tenant; optioneel ?company_id=&hall_id=&datacenter_id=)
+GET {{baseUrl}}/serverrooms?company_id=1
+Authorization: Bearer {{superadminToken}}
+
+### Serverruimte aanmaken (enkel superadmin -> 201)
+# @name createServerroom
+POST {{baseUrl}}/serverrooms
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "CloudNova-Edge-A1",
+  "company_id": 1,
+  "hall_id": 1
+}
+
+### Serverruimte bijwerken (enkel superadmin -> 200)
+PATCH {{baseUrl}}/serverrooms/{{createServerroom.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "CloudNova-Edge-A1-Updated",
+  "hall_id": 2
+}
+
+### Serverruimte verwijderen (enkel superadmin -> 204)
+DELETE {{baseUrl}}/serverrooms/{{createServerroom.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+
+### ============================================================================
+### GEBRUIKERS (/users)
+### ============================================================================
+
+### Lijst van gebruikers (superadmin: alle rollen; noc_admin: enkel client-accounts)
+GET {{baseUrl}}/users?role=client
+Authorization: Bearer {{superadminToken}}
+
+### Gebruiker aanmaken (superadmin: elke rol; noc_admin: enkel role="client" -> 201)
+# @name createUser
+POST {{baseUrl}}/users
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "email": "elena.client@cloudnova.be",
+  "password": "ClientPass123!",
+  "first_name": "Elena",
+  "last_name": "Peeters",
+  "phone": "+32 3 400 10 99",
+  "role": "client",
+  "company_id": 1,
+  "is_active": 1
+}
+
+### Gebruiker bijwerken (superadmin of noc_admin voor client -> 200)
+PATCH {{baseUrl}}/users/{{createUser.response.body.id}}
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "phone": "+32 3 400 10 88",
+  "is_active": 1
+}
+
+### Gebruiker verwijderen (superadmin of noc_admin voor client -> 204)
+DELETE {{baseUrl}}/users/{{createUser.response.body.id}}
+Authorization: Bearer {{superadminToken}}
+
+### ============================================================================
+### BADGEHOUDERS (/badgeowners)
+### ============================================================================
+
+### Lijst van badgehouders (met optionele filters: status, badge_type, company_id, search)
+GET {{baseUrl}}/badgeowners?status=active
+Authorization: Bearer {{clientToken}}
+
+### Detail van een specifieke badgehouder
+GET {{baseUrl}}/badgeowners/1
+Authorization: Bearer {{clientToken}}
+
+### Permanente badgehouder aanmaken (client voor eigen bedrijf -> 201)
+# @name createBadgeownerPerm
+POST {{baseUrl}}/badgeowners
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "email": "lucas.perm@cloudnova.be",
+  "password": "BadgePass123!",
+  "first_name": "Lucas",
+  "last_name": "De Smet",
+  "phone": "+32 470 11 22 33",
+  "badge_code": "BADGE-CN-101",
+  "badge_type": "permanent",
+  "status": "active",
+  "emergency_contact": "+32 470 99 00 01",
+  "serverroom_ids": [1, 2]
+}
+
+### Tijdelijke badgehouder aanmaken (valid_from en valid_until verplicht -> 201)
+# @name createBadgeownerTemp
+POST {{baseUrl}}/badgeowners
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "email": "maya.temp@cloudnova.be",
+  "password": "BadgePass123!",
+  "first_name": "Maya",
+  "last_name": "Wouters",
+  "phone": "+32 471 44 55 66",
+  "company_id": 1,
+  "badge_code": "BADGE-CN-102",
+  "badge_type": "temporary",
+  "status": "active",
+  "valid_from": "2026-12-01T08:00:00Z",
+  "valid_until": "2027-12-31T18:00:00Z",
+  "emergency_contact": "+32 471 99 00 02",
+  "serverroom_ids": [1]
+}
+
+### Badgehouder bijwerken (status of serverruimtes aanpassen -> 200)
+PATCH {{baseUrl}}/badgeowners/{{createBadgeownerPerm.response.body.id}}
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "status": "suspended",
+  "serverroom_ids": [1]
+}
+
+### Permanente badgehouder verwijderen (-> 204)
+DELETE {{baseUrl}}/badgeowners/{{createBadgeownerPerm.response.body.id}}
+Authorization: Bearer {{clientToken}}
+
+### Tijdelijke badgehouder verwijderen (-> 204)
+DELETE {{baseUrl}}/badgeowners/{{createBadgeownerTemp.response.body.id}}
+Authorization: Bearer {{nocToken}}
+
+### ============================================================================
+### EIGEN PROFIEL (/profile)
+### ============================================================================
+
+### Eigen profiel ophalen (elke ingelogde rol)
+GET {{baseUrl}}/profile
+Authorization: Bearer {{badgeownerToken}}
+
+### Eigen contactgegevens bijwerken (toegestaan: first_name, last_name, email, phone, emergency_contact)
+PATCH {{baseUrl}}/profile
+Authorization: Bearer {{badgeownerToken}}
+Content-Type: application/json
+
+{
+  "phone": "+32 475 11 22 99",
+  "emergency_contact": "+32 475 99 88 77"
+}
+
+### ============================================================================
+### TOEGANGSLOGS (/access-logs)
+### ============================================================================
+
+### Toegangslogs ophalen (enkel superadmin, noc_admin, security; optioneel ?granted=1&serverroom_id=1&limit=50)
+GET {{baseUrl}}/access-logs?limit=50
+Authorization: Bearer {{securityToken}}
+
+### ============================================================================
+### ENTRY POINT SCANNER (/scanner)
+### ============================================================================
+
+### Scanner: geldige en geautoriseerde badge (BADGE-CN-001 -> CloudNova-Rack-A1 => granted: true)
+POST {{baseUrl}}/scanner/verify
+x-scanner-key: {{scannerKey}}
+Content-Type: application/json
+
+{
+  "badge_code": "BADGE-CN-001",
+  "serverroom_id": 1
+}
+
+### Scanner: badge zonder toegang tot deze serverruimte (BADGE-CN-002 -> CloudNova-Core-A2 => granted: false)
+POST {{baseUrl}}/scanner/verify
+x-scanner-key: {{scannerKey}}
+Content-Type: application/json
+
+{
+  "badge_code": "BADGE-CN-002",
+  "serverroom_id": 2
+}
+
+### Scanner: ingetrokken badge (BADGE-FS-001 -> FinSecure-Vault-A1 => granted: false)
+POST {{baseUrl}}/scanner/verify
+x-scanner-key: {{scannerKey}}
+Content-Type: application/json
+
+{
+  "badge_code": "BADGE-FS-001",
+  "serverroom_id": 4
+}
+
+### Scanner: ontbrekende x-scanner-key header (=> 401 Unauthorized)
+POST {{baseUrl}}/scanner/verify
+Content-Type: application/json
+
+{
+  "badge_code": "BADGE-CN-001",
+  "serverroom_id": 1
+}
+
+### Scanner: lijst van geautoriseerde actieve badges voor serverruimte 1
+GET {{baseUrl}}/scanner/serverrooms/1/badges
+x-scanner-key: {{scannerKey}}
