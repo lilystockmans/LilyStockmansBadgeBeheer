@@ -76,4 +76,5 @@ Beveiligde routes verwachten `Authorization: Bearer <JWT>`; scanner-routes verwa
   - **Smart Polling i.p.v. WebSockets**: [`app/src/app/core/polling.ts`](app/src/app/core/polling.ts) gebruikt zichtbaarheidsbewuste polling met `Authorization: Bearer`-headers i.p.v. JWT's in WebSocket query-parameters.
   - **Schema-, validatie- & UX-aanscherpingen**: datacenteradres opgesplitst in losse velden, `valid_until` altijd verplicht gemaakt, noodcontact gesplitst in naam/telefoon met strikte invoer- en `badge_code`-validatie, zelfservice `PATCH /profile/password` voor alle rollen toegevoegd en het mobiele navigatiemenu sticky gemaakt.
 - **Edits I made to the code:**
-  - asynch logout() with promise and await in shell.component.ts and auth.service.spec.ts
+  - Async logout() with promise and await in shell.component.ts and auth.service.spec.ts
+  - In profile.component.ts profile state now comes directly from BadgeownerService and saveProfile() has a guaranteed finally block

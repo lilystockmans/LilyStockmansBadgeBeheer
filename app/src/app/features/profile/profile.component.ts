@@ -69,7 +69,7 @@ export class ProfileComponent implements OnInit {
   protected readonly service = inject(BadgeownerService);
   protected readonly auth = inject(AuthService);
 
-  protected readonly profile = signal<AuthUser | null>(null);
+  protected readonly profile = this.service.profile;
   protected readonly isSaving = signal(false);
   protected readonly successMessage = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
@@ -148,9 +148,9 @@ export class ProfileComponent implements OnInit {
         }
         return next === current
           ? {
-              kind: 'samePassword',
-              message: 'Nieuw wachtwoord mag niet gelijk zijn aan het huidige wachtwoord.',
-            }
+            kind: 'samePassword',
+            message: 'Nieuw wachtwoord mag niet gelijk zijn aan het huidige wachtwoord.',
+          }
           : undefined;
       });
       required(p.confirm_password, { message: 'Bevestig uw nieuwe wachtwoord.' });
@@ -243,7 +243,6 @@ export class ProfileComponent implements OnInit {
   }
 
   private applyProfileData(data: AuthUser, syncForm: boolean): void {
-    this.profile.set(data);
     if (syncForm) {
       this.profileForm().reset({
         first_name: data.first_name,
@@ -274,20 +273,33 @@ export class ProfileComponent implements OnInit {
         phone: value.phone.trim() || null,
         ...(this.isBadgeowner()
           ? {
-              emergency_contact_name: value.emergency_contact_name.trim() || null,
-              emergency_contact_phone: value.emergency_contact_phone.trim() || null,
-            }
+            emergency_contact_name: value.emergency_contact_name.trim() || null,
+            emergency_contact_phone: value.emergency_contact_phone.trim() || null,
+          }
           : {}),
       };
 
-      const updated = await this.service.updateMyProfile(payload);
-      this.applyProfileData(updated, true);
+      let updated: AuthUser;
 
-      // Immediately refresh AuthService so the top bar reflects updated name/email.
-      await this.auth.refreshMe();
-      this.successMessage.set('Uw profielgegevens zijn succesvol bijgewerkt.');
-    } catch (err) {
-      this.errorMessage.set(extractReadableError(err, 'Opslaan van profielgegevens mislukt.'));
+      try {
+        updated = await this.service.updateMyProfile(payload);
+      } catch (err) {
+        this.errorMessage.set(
+          extractReadableError(err, 'Opslaan van profielgegevens mislukt.'),
+        );
+        return;
+      }
+
+      this.applyProfileData(updated, true);
+      this.successMessage.set(
+        'Uw profielgegevens zijn succesvol bijgewerkt.',
+      );
+
+      try {
+        await this.auth.refreshMe();
+      } catch {
+        // Profile saved, but the top-bar refresh can be retried later.
+      }
     } finally {
       this.isSaving.set(false);
     }
