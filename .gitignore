@@ -1,0 +1,6 @@
+api/.env
+.env
+node_modules/
+app/dist/
+.angular/
+.DS_Store
