@@ -66,7 +66,26 @@ function createEmptyUserModel(defaultRole: RoleName): UserFormModel {
   selector: 'app-clients',
   imports: [DatePipe, FormField, FormRoot, InputRestrictDirective],
   templateUrl: './clients.component.html',
-  styleUrl: './clients.component.css',
+  styles: [
+    `
+      .dc-search-input {
+        min-width: 15rem;
+      }
+
+      .dc-role-select {
+        width: auto;
+        min-width: 10.5rem;
+      }
+
+      @media (max-width: 575.98px) {
+        .dc-filter-bar,
+        .dc-search-input,
+        .dc-role-select {
+          width: 100%;
+        }
+      }
+    `,
+  ],
 })
 export class ClientsComponent implements OnInit {
   protected readonly admin = inject(AdminService);

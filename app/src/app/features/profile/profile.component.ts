@@ -57,7 +57,13 @@ const BADGE_TYPE_LABELS: Record<BadgeType, string> = {
   selector: 'app-profile',
   imports: [FormField, FormRoot, InputRestrictDirective],
   templateUrl: './profile.component.html',
-  styleUrl: './profile.component.css',
+  styles: [
+    `
+      .dc-badge-card-banner {
+        background: linear-gradient(135deg, var(--dc-slate-900) 0%, #1e3a8a 100%);
+      }
+    `,
+  ],
 })
 export class ProfileComponent implements OnInit {
   protected readonly service = inject(BadgeownerService);

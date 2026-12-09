@@ -91,7 +91,23 @@ function createEmptyFormModel(defaultCompanyId = ''): BadgeownerFormModel {
   selector: 'app-badgeowners',
   imports: [FormField, FormRoot, InputRestrictDirective],
   templateUrl: './badgeowners.component.html',
-  styleUrl: './badgeowners.component.css',
+  styles: [
+    `
+      .dc-code-pill {
+        background-color: var(--dc-surface-muted);
+        border: 1px solid var(--dc-border-subtle);
+        border-radius: 0.375rem;
+        color: var(--dc-slate-900);
+        padding: 0.15rem 0.45rem;
+        font-size: 0.8125rem;
+      }
+
+      .dc-status-select {
+        width: auto;
+        min-width: 7.5rem;
+      }
+    `,
+  ],
 })
 export class BadgeownersComponent implements OnInit {
   protected readonly service = inject(BadgeownerService);

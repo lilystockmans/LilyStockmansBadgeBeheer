@@ -14,7 +14,38 @@ type StatusFilter = '' | '1' | '0';
   selector: 'app-access-logs',
   imports: [DatePipe],
   templateUrl: './access-logs.component.html',
-  styleUrl: './access-logs.component.css',
+  styles: [
+    `
+      .dc-live-pill {
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: var(--dc-success-bg);
+        color: var(--dc-success-text);
+      }
+
+      .dc-stat-granted {
+        border-left: 4px solid #16a34a;
+      }
+
+      .dc-stat-denied {
+        border-left: 4px solid #dc2626;
+      }
+
+      .dc-filter-select {
+        width: auto;
+        min-width: 11.5rem;
+      }
+
+      @media (max-width: 575.98px) {
+        .dc-logs-filters,
+        .dc-filter-select {
+          width: 100%;
+        }
+      }
+    `,
+  ],
 })
 export class AccessLogsComponent implements OnInit {
   protected readonly admin = inject(AdminService);

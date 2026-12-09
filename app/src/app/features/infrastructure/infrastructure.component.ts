@@ -50,7 +50,20 @@ interface HierarchyDatacenterNode {
   selector: 'app-infrastructure',
   imports: [DatePipe, FormField, FormRoot, InputRestrictDirective],
   templateUrl: './infrastructure.component.html',
-  styleUrl: './infrastructure.component.css',
+  styles: [
+    `
+      .dc-infra-tabs .nav-link {
+        color: var(--dc-text-muted);
+        font-weight: 600;
+      }
+
+      .dc-infra-tabs .nav-link.active {
+        color: var(--dc-primary);
+        background-color: var(--dc-surface);
+        border-color: var(--dc-border) var(--dc-border) var(--dc-surface);
+      }
+    `,
+  ],
 })
 export class InfrastructureComponent implements OnInit {
   protected readonly admin = inject(AdminService);
