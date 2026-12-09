@@ -1,3 +1,4 @@
+// Renders a lightweight placeholder card for feature routes that are not yet wired to a full module.
 import { Component, input } from '@angular/core';
 
 /**

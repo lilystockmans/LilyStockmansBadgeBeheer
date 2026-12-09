@@ -1,3 +1,4 @@
+// Handles authentication endpoints (login, current user profile, and role/permission lookup).
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -24,6 +25,7 @@ export async function fetchUserProfile(userId) {
 
   const user = userRows[0];
 
+  // Attach badge details and assigned serverrooms when the user is a badgeowner.
   if (user.role === 'badgeowner') {
     const [badgeRows] = await db.query(
       `SELECT id, badge_code, badge_type, status, valid_from, valid_until,
@@ -130,6 +132,7 @@ router.get('/roles', requireAuth, async (req, res) => {
      ORDER BY ra.role_id, al.id`
   );
 
+  // Group access_levels per role ID so each role object includes its full permission list.
   const accessByRole = new Map();
   for (const row of mappingRows) {
     if (!accessByRole.has(row.role_id)) {

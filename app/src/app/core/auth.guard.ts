@@ -1,3 +1,4 @@
+// Provides Angular route guards that enforce authentication and role-based access control before route activation.
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';

@@ -1,3 +1,4 @@
+// Serves filtered physical access scan logs for superadmin, NOC admin, and security roles.
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -27,6 +28,7 @@ router.get(
       params.push(parsePositiveInt(req.query.serverroom_id, 'serverroom_id'));
     }
 
+    // Cap the result size at 500 rows to keep audit queries responsive.
     let limit = 100;
     if (req.query.limit !== undefined && req.query.limit !== '') {
       limit = Math.min(parsePositiveInt(req.query.limit, 'limit'), 500);

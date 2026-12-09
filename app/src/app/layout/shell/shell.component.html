@@ -1,3 +1,4 @@
+<!-- Renders the authenticated layout frame with skip link, topbar, role-based sidebar navigation, and main content outlet. -->
 <a class="visually-hidden-focusable dc-skip-link" href="#dc-main-content">
   Ga naar hoofdinhoud
 </a>
@@ -55,6 +56,7 @@
     </div>
   </header>
 
+  <!-- Mobile overlay backdrop and responsive sidebar + main router outlet -->
   @if (isNavOpen()) {
     <div class="dc-mobile-backdrop d-lg-none" (click)="closeNav()" aria-hidden="true"></div>
   }

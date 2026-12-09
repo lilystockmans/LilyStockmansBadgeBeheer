@@ -1,3 +1,4 @@
+// Manages signal-based CRUD state for users, roles, companies, datacenter infrastructure, and access logs.
 import { Service, signal } from '@angular/core';
 import { ApiError, apiRequest } from './api';
 import {
@@ -361,6 +362,7 @@ export class AdminService {
     }, options);
   }
 
+  // Shared wrapper for read requests that coordinates the loading spinner and error state.
   private async runLoad<T>(task: () => Promise<T>, options?: LoadOptions): Promise<T> {
     const quiet = Boolean(options?.quiet);
     if (!quiet) {
@@ -386,6 +388,7 @@ export class AdminService {
     }
   }
 
+  // Shared wrapper for write requests that clears stale errors and updates the sync timestamp.
   private async runMutation<T>(task: () => Promise<T>): Promise<T> {
     this._error.set('');
     try {

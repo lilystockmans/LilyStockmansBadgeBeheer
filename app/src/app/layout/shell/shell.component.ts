@@ -1,3 +1,4 @@
+// Renders the authenticated application shell with a sticky topbar, role-filtered sidebar, and main router outlet.
 import {
   Component,
   ElementRef,
@@ -78,6 +79,7 @@ export class ShellComponent {
   protected readonly isNavOpen = signal(false);
 
   constructor() {
+    // Keep the CSS topbar height variable in sync so the mobile drawer aligns right underneath.
     afterRenderEffect((onCleanup) => {
       const header = this.topbarEl()?.nativeElement;
       if (!header) {

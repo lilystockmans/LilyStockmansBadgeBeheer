@@ -1,3 +1,4 @@
+// Tests LoginComponent form validation messages, successful login routing, and 401 error alerts.
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

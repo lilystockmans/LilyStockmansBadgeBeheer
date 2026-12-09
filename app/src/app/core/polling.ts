@@ -1,3 +1,4 @@
+// Runs a visibility-aware background polling loop that automatically stops when its Angular host is destroyed.
 import { DestroyRef, inject } from '@angular/core';
 
 /**

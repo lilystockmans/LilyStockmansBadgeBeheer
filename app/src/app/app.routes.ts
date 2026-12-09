@@ -1,3 +1,4 @@
+// Defines all lazy-loaded application routes along with authentication and role-based access guards.
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard, roleGuard } from './core/auth.guard';
@@ -9,6 +10,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/login/login.component').then((m) => m.LoginComponent),
   },
+  // Authenticated shell routes guarded by login status and per-feature role permissions.
   {
     path: '',
     canActivate: [authGuard],

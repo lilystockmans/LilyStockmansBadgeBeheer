@@ -1,3 +1,4 @@
+// Configures and starts the Express API server with CORS, JSON parsing, route modules, and error handlers.
 import express from 'express';
 import cors from 'cors';
 import authRouter from './routes/auth.js';
@@ -21,6 +22,7 @@ app.get('/health', (req, res) => {
   res.json({ ok: true });
 });
 
+// Register domain route modules.
 app.use(authRouter);
 app.use(profileRouter);
 app.use(companiesRouter);

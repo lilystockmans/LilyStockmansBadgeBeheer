@@ -1,3 +1,4 @@
+// Handles self-service profile viewing, personal contact updates, and password changes for logged-in users.
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
@@ -8,6 +9,7 @@ import { fetchUserProfile } from './auth.js';
 const router = Router();
 const BCRYPT_ROUNDS = 10;
 
+// Fields that users must never modify themselves through /profile.
 const FORBIDDEN_PROFILE_FIELDS = [
   'role_id',
   'role',
@@ -75,6 +77,7 @@ router.patch('/profile', requireAuth, async (req, res) => {
     params.push(validatePhone(body.phone, { required: false }));
   }
 
+  // Emergency contact fields live on the badgeowners table and apply only to badgeowners.
   const badgeUpdates = [];
   const badgeParams = [];
 

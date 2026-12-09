@@ -1,3 +1,4 @@
+// Implements physical badge scanner endpoints for real-time access verification and authorized badge lookup.
 import { Router } from 'express';
 import db from '../db.js';
 import { requireScannerKey } from '../middleware/auth.js';
@@ -72,6 +73,7 @@ router.post('/scanner/verify', requireScannerKey, async (req, res) => {
       company_name: bo.company_name,
     };
 
+    // Evaluate access rules in order: active user -> active badge -> validity window -> room grant.
     const now = Date.now();
     const validFromMs = new Date(bo.valid_from).getTime();
     const validUntilMs = bo.valid_until ? new Date(bo.valid_until).getTime() : null;

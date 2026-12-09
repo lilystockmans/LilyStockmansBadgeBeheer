@@ -1,3 +1,4 @@
+// Tests ProfileComponent badge/serverroom display, personal info updates, password changes, and live revocation polling.
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

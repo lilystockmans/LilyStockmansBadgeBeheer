@@ -1,3 +1,4 @@
+// Manages user authentication state, sessionStorage JWT persistence, login/logout flows, and role landing routes.
 import { DestroyRef, Service, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {

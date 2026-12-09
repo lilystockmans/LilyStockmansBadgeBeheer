@@ -1,3 +1,4 @@
+// Provides an attribute directive that blocks invalid characters as the user types or pastes into name or phone inputs.
 import { Directive, input } from '@angular/core';
 
 const NAME_CHAR_PATTERN = /^[\p{L}\s'-]+$/u;

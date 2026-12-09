@@ -1,3 +1,4 @@
+// Implements the role-aware badgeowner management screen with filters, Signal Forms CRUD, quick status toggles, and live polling.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   FormField,

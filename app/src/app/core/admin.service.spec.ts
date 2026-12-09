@@ -1,3 +1,4 @@
+// Tests AdminService signal state updates, quiet polling, and CRUD operations for users, roles, infrastructure, and access logs.
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminService } from './admin.service';

@@ -1,3 +1,4 @@
+// Tests AuthService login token persistence, logout navigation, and default landing routes per role.
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

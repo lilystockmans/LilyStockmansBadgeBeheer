@@ -1,3 +1,4 @@
+// Manages the datacenter infrastructure view with tabbed CRUD for companies, datacenters, halls, serverrooms, and a read-only hierarchy.
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import {

@@ -1,6 +1,4 @@
-/**
- * Shared TypeScript domain models matching the Express + MySQL backend contract.
- */
+// Declares shared TypeScript interfaces and union types matching the Express and MySQL backend API contract.
 
 /** System role identifiers stored in the `roles` table. */
 export type RoleName = 'superadmin' | 'noc_admin' | 'security' | 'client' | 'badgeowner';

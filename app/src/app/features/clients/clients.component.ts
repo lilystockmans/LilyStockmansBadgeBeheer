@@ -1,3 +1,4 @@
+// Implements user and client account management for superadmins and NOC admins with search, role filtering, and Signal Forms CRUD.
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import {

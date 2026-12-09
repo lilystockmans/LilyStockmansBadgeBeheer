@@ -1,3 +1,4 @@
+// Provides Express middleware for JWT authentication, role-based authorization, and scanner API key verification.
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import db from '../db.js';
@@ -66,6 +67,7 @@ export function requireScannerKey(req, res, next) {
     return res.status(401).json({ error: 'Ongeldige of ontbrekende scanner API-sleutel' });
   }
 
+  // Use constant-time comparison to avoid timing attacks on the scanner key.
   const expectedBuf = Buffer.from(expected, 'utf8');
   const providedBuf = Buffer.from(provided, 'utf8');
 

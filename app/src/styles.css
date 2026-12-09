@@ -1,4 +1,4 @@
-/* Crisp light/slate datacenter theme with WCAG AA contrast and Bootstrap 5 variable overrides */
+/* Defines global theme variables, Bootstrap overrides, focus rings, cards, badges, and table styles. */
 :root {
   --dc-bg: #f1f5f9;
   --dc-surface: #ffffff;

@@ -1,3 +1,4 @@
+// Exposes CRUD endpoints for client companies with role-scoped read access and superadmin-only mutations.
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';

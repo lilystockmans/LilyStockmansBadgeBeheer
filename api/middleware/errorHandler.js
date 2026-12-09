@@ -1,3 +1,4 @@
+// Defines the custom HttpError class, positive-integer ID parser, 404 fallback, and global Express error handler.
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -29,6 +30,7 @@ export function errorHandler(err, req, res, next) {
     return res.status(400).json({ error: 'Ongeldige JSON in request body' });
   }
 
+  // Translate common MySQL constraint errors into meaningful HTTP status codes.
   if (err && err.code === 'ER_DUP_ENTRY') {
     return res.status(409).json({ error: 'Waarde bestaat al en moet uniek zijn' });
   }

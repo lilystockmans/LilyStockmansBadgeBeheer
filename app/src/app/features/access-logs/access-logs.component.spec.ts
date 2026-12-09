@@ -1,3 +1,4 @@
+// Tests AccessLogsComponent summary counters, status/serverroom filter reloads, and 3-second live polling.
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

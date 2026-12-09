@@ -1,3 +1,4 @@
+// Configures application-wide Angular providers including routing, global error listeners, and session restoration.
 import {
   ApplicationConfig,
   inject,

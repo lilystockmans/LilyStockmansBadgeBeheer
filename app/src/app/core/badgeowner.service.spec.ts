@@ -1,3 +1,4 @@
+// Tests BadgeownerService filtered loading, reference data fetching, CRUD syncing, and profile API calls.
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BadgeownerService } from './badgeowner.service';

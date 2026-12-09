@@ -1,3 +1,4 @@
+// Implements the login page with Signal Forms validation, authentication submission, and collapsible demo account hints.
 import { Component, inject, signal } from '@angular/core';
 import { FormField, FormRoot, email, form, minLength, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';

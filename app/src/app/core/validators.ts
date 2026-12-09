@@ -1,3 +1,4 @@
+// Provides client-side form validators and datacenter address formatting helpers matching the backend rules.
 import { Datacenter } from './models';
 
 const PERSON_NAME_ALLOWED = /^[\p{L}\s'-]+$/u;

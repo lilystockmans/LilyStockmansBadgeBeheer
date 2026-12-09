@@ -1,3 +1,4 @@
+// Tests client-side validators for names, phone numbers, badge codes, addresses, and datacenter address formatting.
 import { describe, expect, it } from 'vitest';
 import {
   formatDatacenterAddress,

@@ -1,3 +1,4 @@
+/* Styles the authenticated application shell, sticky topbar, sidebar navigation, and responsive mobile drawer. */
 .dc-shell {
   min-height: 100vh;
   display: flex;
@@ -85,6 +86,7 @@
   min-width: 0;
 }
 
+/* Collapse the sidebar into a fixed dropdown drawer below the topbar on mobile/tablet screens */
 @media (max-width: 991.98px) {
   .dc-sidebar {
     display: none;

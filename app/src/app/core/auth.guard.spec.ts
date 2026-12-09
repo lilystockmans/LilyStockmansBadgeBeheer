@@ -1,3 +1,4 @@
+// Tests authGuard and roleGuard redirect behavior, session hydration, and role-based route protection.
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

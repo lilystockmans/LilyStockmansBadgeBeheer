@@ -1,3 +1,4 @@
+// Manages signal-based state and API calls for badgeowners, reference companies/rooms, and self-service profile updates.
 import { Service, signal } from '@angular/core';
 import { ApiError, apiRequest } from './api';
 import {

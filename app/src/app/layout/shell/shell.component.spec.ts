@@ -1,3 +1,4 @@
+// Tests ShellComponent role-based sidebar navigation filtering and responsive mobile drawer toggling.
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

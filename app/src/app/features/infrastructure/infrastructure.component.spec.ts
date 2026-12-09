@@ -1,3 +1,4 @@
+// Tests InfrastructureComponent read-only hierarchy mode and superadmin CRUD workflows for companies, datacenters, halls, and serverrooms.
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';

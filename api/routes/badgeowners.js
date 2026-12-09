@@ -1,3 +1,4 @@
+// Manages badgeowner accounts, badge metadata, validity windows, and per-serverroom access permissions.
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
@@ -34,6 +35,7 @@ function validateValidityWindow(validFrom, validUntil) {
   }
 }
 
+// Batch-load assigned serverrooms for a list of badgeowners to avoid N+1 queries.
 async function attachServerrooms(badgeowners) {
   if (badgeowners.length === 0) {
     return [];
@@ -288,6 +290,7 @@ router.post(
     const normalizedEmail = email.trim().toLowerCase();
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
+    // Create the user, badgeowner record, and serverroom grants inside one transaction.
     const conn = await db.getConnection();
     let createdBadgeownerId;
     try {
@@ -518,6 +521,7 @@ router.patch(
       return res.status(400).json({ error: 'Geen geldige velden om bij te werken' });
     }
 
+    // Apply user, badge, and room permission changes together inside one transaction.
     const conn = await db.getConnection();
     try {
       await conn.beginTransaction();

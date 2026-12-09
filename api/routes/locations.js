@@ -1,3 +1,4 @@
+// Provides CRUD endpoints for the datacenter infrastructure hierarchy (datacenters, halls, and serverrooms).
 import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -258,6 +259,7 @@ router.get('/serverrooms', requireAuth, async (req, res) => {
     params.push(parsePositiveInt(req.query.company_id, 'company_id'));
   }
 
+// Optional query filters let callers narrow down rooms by hall or datacenter.
   if (req.query.hall_id !== undefined) {
     clauses.push('s.hall_id = ?');
     params.push(parsePositiveInt(req.query.hall_id, 'hall_id'));

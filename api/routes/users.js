@@ -1,3 +1,4 @@
+// Manages user accounts with full CRUD for superadmins and client-account-only management for NOC admins.
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
@@ -22,6 +23,7 @@ async function fetchSafeUserById(id) {
   return rows[0] ?? null;
 }
 
+// Lookup a role record by either role name or numeric role_id.
 async function resolveRole(roleName, roleId) {
   if (roleName !== undefined) {
     if (typeof roleName !== 'string' || roleName.trim() === '') {
@@ -126,6 +128,7 @@ router.post('/users', requireAuth, requireRole('superadmin', 'noc_admin'), async
     return res.status(403).json({ error: 'NOC admin mag enkel client-gebruikers aanmaken' });
   }
 
+  // Client and badgeowner accounts must always belong to an existing company.
   let resolvedCompanyId = null;
   if (targetRole.name === 'client' || targetRole.name === 'badgeowner') {
     resolvedCompanyId = parsePositiveInt(company_id, 'company_id');

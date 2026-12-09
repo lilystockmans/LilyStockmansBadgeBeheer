@@ -1,3 +1,5 @@
+// Wraps browser fetch calls to the /api proxy with automatic JWT injection, JSON parsing, and 401 session cleanup.
+
 /**
  * Shared key used to store the session JWT exclusively in `sessionStorage`
  * so credentials never persist across browser restarts.

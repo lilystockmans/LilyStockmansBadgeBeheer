@@ -1,3 +1,4 @@
+// Tests apiRequest URL normalization, JWT header attachment, 204 handling, and 401 session cleanup behavior.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,

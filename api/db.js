@@ -1,6 +1,7 @@
+// Creates and exports the shared MySQL connection pool used across all API routes.
 import mysql from 'mysql2/promise';
 
-// Shared MySQL connection pool; all runtime queries must use ? placeholders.
+// All runtime queries must use ? placeholders to prevent SQL injection.
 const db = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.DB_PORT) || 3306,

@@ -1,3 +1,4 @@
+// Implements the self-service profile page with contact editing, password changing, and live-synced badge/serverroom details.
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   FormField,

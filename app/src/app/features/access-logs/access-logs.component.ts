@@ -1,3 +1,4 @@
+// Displays the live-polled physical access log audit view with status/serverroom filters and summary counts.
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AdminService } from '../../core/admin.service';

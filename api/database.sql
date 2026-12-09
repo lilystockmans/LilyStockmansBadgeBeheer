@@ -1,6 +1,9 @@
+-- Defines the MySQL schema for roles, infrastructure, users, badges, and physical access logs.
+
 CREATE DATABASE IF NOT EXISTS badgemanagement CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE badgemanagement;
 
+-- Role-based access control (RBAC) tables.
 CREATE TABLE IF NOT EXISTS roles (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(50) NOT NULL UNIQUE
@@ -20,6 +23,7 @@ CREATE TABLE IF NOT EXISTS role_access (
   FOREIGN KEY (access_id) REFERENCES access_levels(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Client companies and physical datacenter hierarchy (datacenter -> hall -> serverroom).
 CREATE TABLE IF NOT EXISTS companies (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(120) NOT NULL UNIQUE,
@@ -55,6 +59,7 @@ CREATE TABLE IF NOT EXISTS serverrooms (
   FOREIGN KEY (hall_id) REFERENCES halls(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- User accounts, badgeowner records, per-room badge grants, and scan audit logs.
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(190) NOT NULL UNIQUE,

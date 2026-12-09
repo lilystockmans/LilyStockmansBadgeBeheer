@@ -1,3 +1,4 @@
+// Provides reusable input validators for names, phone numbers, badge codes, and datacenter address fields.
 import { HttpError } from './errorHandler.js';
 
 const NAME_ALLOWED_REGEX = /^[\p{L}\s'-]+$/u;
@@ -123,6 +124,7 @@ export function validateBadgeCode(value) {
     );
   }
 
+  // Check each segment step by step so the user receives a specific fix hint.
   if (/\s/.test(trimmed)) {
     throw new HttpError(
       400,

@@ -1,3 +1,4 @@
+// Initializes the MySQL schema, migrates legacy columns, and idempotently seeds demo data for local development.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,7 @@ const CITY_POSTAL_FALLBACKS = {
   brugge: '8000',
 };
 
+// Best-effort parser that splits an old single-string datacenter location into structured address fields.
 function parseLegacyLocation(location, name) {
   const raw = typeof location === 'string' ? location.trim() : '';
   const commaParts = raw
@@ -130,6 +132,7 @@ async function migrateExistingSchema(db, dbName) {
     );
   }
 
+  // Upgrade older badgeowners tables that stored a single emergency_contact string or nullable valid_until.
   const [boColRows] = await db.query(
     `SELECT COLUMN_NAME, IS_NULLABLE
      FROM INFORMATION_SCHEMA.COLUMNS

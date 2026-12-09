@@ -1,3 +1,4 @@
+// Tests startSmartPolling visibility gating, overlap prevention, and automatic cleanup on destroy.
 import { DestroyRef } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startSmartPolling } from './polling';
