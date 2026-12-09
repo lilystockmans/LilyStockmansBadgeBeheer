@@ -1,4 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { RoleName } from '../../core/models';
@@ -54,12 +62,46 @@ const ROLE_LABELS: Record<RoleName, string> = {
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.css',
+  host: {
+    '(document:keydown.escape)': 'closeNav()',
+  },
 })
 export class ShellComponent {
   protected readonly auth = inject(AuthService);
 
+  private readonly topbarEl = viewChild<ElementRef<HTMLElement>>('topbar');
+
+  /** Tracks rendered topbar height so the fixed mobile drawer anchors directly beneath it. */
+  protected readonly topbarHeight = signal(60);
+
   /** Controls the collapsible navigation drawer on narrow viewports. */
   protected readonly isNavOpen = signal(false);
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const header = this.topbarEl()?.nativeElement;
+      if (!header) {
+        return;
+      }
+
+      const updateHeight = () => {
+        const height = header.getBoundingClientRect().height;
+        if (height > 0) {
+          this.topbarHeight.set(Math.round(height));
+        }
+      };
+
+      updateHeight();
+
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+
+      const observer = new ResizeObserver(() => updateHeight());
+      observer.observe(header);
+      onCleanup(() => observer.disconnect());
+    });
+  }
 
   /** Filters navigation items strictly to routes permitted for the active role. */
   protected readonly visibleNavItems = computed(() => {

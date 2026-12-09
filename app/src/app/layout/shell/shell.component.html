@@ -2,8 +2,8 @@
   Ga naar hoofdinhoud
 </a>
 
-<div class="dc-shell">
-  <header class="navbar navbar-expand-lg dc-topbar border-bottom sticky-top">
+<div class="dc-shell" [style.--dc-topbar-height.px]="topbarHeight()">
+  <header #topbar class="navbar navbar-expand-lg dc-topbar border-bottom sticky-top">
     <div class="container-fluid px-3 px-lg-4">
       <div class="d-flex align-items-center gap-2">
         <button
@@ -54,6 +54,10 @@
       </div>
     </div>
   </header>
+
+  @if (isNavOpen()) {
+    <div class="dc-mobile-backdrop d-lg-none" (click)="closeNav()" aria-hidden="true"></div>
+  }
 
   <div class="dc-shell-body container-fluid px-0">
     <div class="row g-0 flex-grow-1">

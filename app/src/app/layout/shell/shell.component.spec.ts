@@ -89,4 +89,53 @@ describe('ShellComponent', () => {
     expect(el.textContent).toContain('Badgehouder');
     expect(sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBe('jwt-shell');
   });
+
+  it('toggles mobile navigation drawer with backdrop and closes on Escape', async () => {
+    const { fixture } = await renderWithRole({
+      id: 1,
+      email: 'admin@dcbadge.be',
+      first_name: 'Admin',
+      last_name: 'Beheer',
+      phone: null,
+      role: 'superadmin',
+      company_id: null,
+      company_name: null,
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const shell = el.querySelector('.dc-shell') as HTMLElement;
+    const menuBtn = el.querySelector('button[aria-controls="dc-sidebar-nav"]') as HTMLButtonElement;
+    const nav = el.querySelector('#dc-sidebar-nav') as HTMLElement;
+
+    expect(shell.style.getPropertyValue('--dc-topbar-height')).toBe('60px');
+    expect(menuBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.classList.contains('dc-sidebar-open')).toBe(false);
+    expect(el.querySelector('.dc-mobile-backdrop')).toBeNull();
+
+    // Open mobile menu
+    menuBtn.click();
+    fixture.detectChanges();
+
+    expect(menuBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.classList.contains('dc-sidebar-open')).toBe(true);
+    const backdrop = el.querySelector('.dc-mobile-backdrop') as HTMLElement | null;
+    expect(backdrop).not.toBeNull();
+
+    // Close via Escape key
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(menuBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.classList.contains('dc-sidebar-open')).toBe(false);
+    expect(el.querySelector('.dc-mobile-backdrop')).toBeNull();
+
+    // Re-open and close via backdrop click
+    menuBtn.click();
+    fixture.detectChanges();
+    expect(nav.classList.contains('dc-sidebar-open')).toBe(true);
+
+    (el.querySelector('.dc-mobile-backdrop') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(nav.classList.contains('dc-sidebar-open')).toBe(false);
+  });
 });

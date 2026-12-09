@@ -19,6 +19,9 @@
   background-color: var(--dc-surface);
   border-color: var(--dc-border);
   min-height: 3.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 1030;
 }
 
 .dc-brand-mark {
@@ -90,5 +93,20 @@
 
   .dc-sidebar.dc-sidebar-open {
     display: block;
+    position: fixed;
+    top: var(--dc-topbar-height, 3.75rem);
+    left: 0;
+    right: 0;
+    z-index: 1025;
+    max-height: calc(100dvh - var(--dc-topbar-height, 3.75rem));
+    overflow-y: auto;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  }
+
+  .dc-mobile-backdrop {
+    position: fixed;
+    inset: var(--dc-topbar-height, 3.75rem) 0 0 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 1020;
   }
 }
