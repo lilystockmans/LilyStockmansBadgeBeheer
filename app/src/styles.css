@@ -1,1 +1,137 @@
-/* You can add global styles to this file, and also import other style files */
+/* Crisp light/slate datacenter theme with WCAG AA contrast and Bootstrap 5 variable overrides */
+:root {
+  --dc-bg: #f1f5f9;
+  --dc-surface: #ffffff;
+  --dc-surface-muted: #f8fafc;
+  --dc-border: #cbd5e1;
+  --dc-border-subtle: #e2e8f0;
+  --dc-text: #0f172a;
+  --dc-text-muted: #475569;
+  --dc-primary: #1d4ed8;
+  --dc-primary-hover: #1e40af;
+  --dc-primary-soft: #dbeafe;
+  --dc-slate-900: #0f172a;
+  --dc-slate-800: #1e293b;
+  --dc-success-bg: #dcfce7;
+  --dc-success-text: #166534;
+  --dc-warning-bg: #fef3c7;
+  --dc-warning-text: #92400e;
+  --dc-danger-bg: #fee2e2;
+  --dc-danger-text: #991b1b;
+  --dc-neutral-bg: #e2e8f0;
+  --dc-neutral-text: #334155;
+
+  /* Bootstrap 5 overrides to keep a unified slate/blue datacenter palette */
+  --bs-primary: var(--dc-primary);
+  --bs-primary-rgb: 29, 78, 216;
+  --bs-body-bg: var(--dc-bg);
+  --bs-body-color: var(--dc-text);
+  --bs-border-color: var(--dc-border);
+  --bs-link-color: var(--dc-primary);
+  --bs-link-hover-color: var(--dc-primary-hover);
+  --bs-focus-ring-color: rgba(29, 78, 216, 0.35);
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--dc-bg);
+  color: var(--dc-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* High-visibility keyboard focus ring across all interactive elements for WCAG AA */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--dc-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.18);
+}
+
+/* Clean datacenter surface cards */
+.dc-card {
+  background-color: var(--dc-surface);
+  border: 1px solid var(--dc-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.dc-card-header {
+  background-color: var(--dc-surface-muted);
+  border-bottom: 1px solid var(--dc-border-subtle);
+  padding: 0.875rem 1.25rem;
+  border-top-left-radius: 0.75rem;
+  border-top-right-radius: 0.75rem;
+}
+
+/* Accessible high-contrast status and role badges */
+.dc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.dc-badge-active {
+  background-color: var(--dc-success-bg);
+  color: var(--dc-success-text);
+}
+
+.dc-badge-suspended {
+  background-color: var(--dc-warning-bg);
+  color: var(--dc-warning-text);
+}
+
+.dc-badge-revoked {
+  background-color: var(--dc-danger-bg);
+  color: var(--dc-danger-text);
+}
+
+.dc-badge-expired {
+  background-color: var(--dc-neutral-bg);
+  color: var(--dc-neutral-text);
+}
+
+.dc-badge-role {
+  background-color: var(--dc-primary-soft);
+  color: #1e3a8a;
+}
+
+/* Subtle dot indicator for live synchronization and active status */
+.dc-live-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: #16a34a;
+  display: inline-block;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+
+/* Override Bootstrap primary button for crisp contrast */
+.btn-primary {
+  --bs-btn-bg: var(--dc-primary);
+  --bs-btn-border-color: var(--dc-primary);
+  --bs-btn-hover-bg: var(--dc-primary-hover);
+  --bs-btn-hover-border-color: var(--dc-primary-hover);
+  --bs-btn-active-bg: #1e3a8a;
+  --bs-btn-active-border-color: #1e3a8a;
+}
+
+.text-muted-slate {
+  color: var(--dc-text-muted);
+}
+
+.table thead th {
+  background-color: var(--dc-surface-muted);
+  color: var(--dc-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom-color: var(--dc-border);
+}
