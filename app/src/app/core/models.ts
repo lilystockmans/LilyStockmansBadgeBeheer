@@ -121,18 +121,18 @@ export interface Badgeowner {
 export interface AccessLog {
   id: number;
   badgeowner_id: number | null;
-  badge_code: string;
+  badge_code_scanned: string;
   serverroom_id: number;
   granted: boolean | number;
   reason: string;
   scanned_at: string;
-  first_name?: string | null;
-  last_name?: string | null;
-  badgeowner_name?: string | null;
+  badgeowner_first_name?: string | null;
+  badgeowner_last_name?: string | null;
+  badgeowner_email?: string | null;
   serverroom_name?: string;
   hall_name?: string;
   datacenter_name?: string;
-  company_name?: string;
+  company_name?: string | null;
 }
 
 /** User account record managed by `superadmin` or `noc_admin` via `/users`. */
