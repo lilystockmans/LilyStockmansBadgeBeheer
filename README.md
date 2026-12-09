@@ -81,3 +81,4 @@ Beveiligde routes verwachten `Authorization: Bearer <JWT>`; scanner-routes verwa
   - In profile.component.spec.ts, the test now finds the profile form with data-testid="profile-form" instead of relying on the first <form>.
   - Disable the login button until both fields are valid with || loginForm.invalid()
   - In infrastructure.component.html correct submit buttons to be disabled while saving or while form is invalid.
+  - Edited validators.specs.ts and validators.ts to be stricter for input fields of postal code.

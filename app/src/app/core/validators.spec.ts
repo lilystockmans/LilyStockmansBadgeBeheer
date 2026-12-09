@@ -98,6 +98,9 @@ describe('validators', () => {
       expect(validatePostalCode('')).toBeNull();
       expect(validatePostalCode('2000')).toBeNull();
       expect(validatePostalCode('1012 AB')).toBeNull();
+      expect(validatePostalCode('---')).toBe(
+        'Postcode moet een geldige postcode zijn (bv. 2000 of 1012 AB).',
+      );
       expect(validatePostalCode('1')).toBe(
         'Postcode moet een geldige postcode zijn (bv. 2000 of 1012 AB).',
       );

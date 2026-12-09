@@ -4,7 +4,7 @@ const PERSON_NAME_ALLOWED = /^[\p{L}\s'-]+$/u;
 const HAS_LETTER = /\p{L}/u;
 const PHONE_ALLOWED = /^\+?[\d\s\-()]+$/;
 const HOUSE_NUMBER_PATTERN = /^\d+[A-Za-z0-9\s/-]{0,19}$/;
-const POSTAL_CODE_PATTERN = /^[A-Za-z0-9\s-]{2,20}$/;
+const POSTAL_CODE_PATTERN = /^(?=.*[A-Za-z0-9])[A-Za-z0-9\s-]{2,20}$/;
 
 /**
  * Validates a person name (first name, last name, emergency contact name).
