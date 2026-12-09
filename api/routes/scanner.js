@@ -82,7 +82,7 @@ router.post('/scanner/verify', requireScannerKey, async (req, res) => {
       reason = `Badge heeft status ${bo.status}`;
     } else if (now < validFromMs) {
       reason = 'Badge is nog niet geldig';
-    } else if (validUntilMs !== null && now > validUntilMs) {
+    } else if (!validUntilMs || Number.isNaN(validUntilMs) || now > validUntilMs) {
       reason = 'Badge is verlopen';
     } else {
       const [accessRows] = await db.query(
@@ -134,7 +134,7 @@ router.get('/scanner/serverrooms/:id/badges', requireScannerKey, async (req, res
        AND u.is_active = 1
        AND bo.status = 'active'
        AND bo.valid_from <= NOW()
-       AND (bo.valid_until IS NULL OR bo.valid_until >= NOW())
+       AND bo.valid_until >= NOW()
      ORDER BY bo.badge_code`,
     [serverroomId]
   );

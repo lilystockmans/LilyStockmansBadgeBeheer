@@ -26,7 +26,8 @@ export async function fetchUserProfile(userId) {
 
   if (user.role === 'badgeowner') {
     const [badgeRows] = await db.query(
-      `SELECT id, badge_code, badge_type, status, valid_from, valid_until, emergency_contact
+      `SELECT id, badge_code, badge_type, status, valid_from, valid_until,
+              emergency_contact_name, emergency_contact_phone
        FROM badgeowners
        WHERE user_id = ?`,
       [user.id]

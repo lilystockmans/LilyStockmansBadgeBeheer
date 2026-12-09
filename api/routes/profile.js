@@ -1,11 +1,24 @@
 import { Router } from 'express';
+import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
+import { validatePersonName, validatePhone } from '../middleware/validators.js';
 import { fetchUserProfile } from './auth.js';
 
 const router = Router();
+const BCRYPT_ROUNDS = 10;
 
-const FORBIDDEN_PROFILE_FIELDS = ['role_id', 'role', 'company_id', 'status', 'badge_code', 'badge_type', 'is_active'];
+const FORBIDDEN_PROFILE_FIELDS = [
+  'role_id',
+  'role',
+  'company_id',
+  'status',
+  'badge_code',
+  'badge_type',
+  'is_active',
+  'password',
+  'password_hash',
+];
 
 // GET /profile -> any logged-in user can view their own profile (+ badge info if badgeowner).
 router.get('/profile', requireAuth, async (req, res) => {
@@ -32,19 +45,13 @@ router.patch('/profile', requireAuth, async (req, res) => {
   const params = [];
 
   if ('first_name' in body) {
-    if (typeof body.first_name !== 'string' || body.first_name.trim() === '') {
-      return res.status(400).json({ error: 'first_name moet een niet-lege tekst zijn' });
-    }
     updates.push('first_name = ?');
-    params.push(body.first_name.trim());
+    params.push(validatePersonName(body.first_name, 'Voornaam', { required: true, maxLength: 80 }));
   }
 
   if ('last_name' in body) {
-    if (typeof body.last_name !== 'string' || body.last_name.trim() === '') {
-      return res.status(400).json({ error: 'last_name moet een niet-lege tekst zijn' });
-    }
     updates.push('last_name = ?');
-    params.push(body.last_name.trim());
+    params.push(validatePersonName(body.last_name, 'Achternaam', { required: true, maxLength: 80 }));
   }
 
   if ('email' in body) {
@@ -64,27 +71,35 @@ router.patch('/profile', requireAuth, async (req, res) => {
   }
 
   if ('phone' in body) {
-    if (body.phone !== null && typeof body.phone !== 'string') {
-      return res.status(400).json({ error: 'phone moet een tekst of null zijn' });
-    }
     updates.push('phone = ?');
-    params.push(body.phone === null ? null : body.phone.trim() || null);
+    params.push(validatePhone(body.phone, { required: false }));
   }
 
-  let hasEmergencyUpdate = false;
-  let emergencyValue = null;
-  if ('emergency_contact' in body) {
+  const badgeUpdates = [];
+  const badgeParams = [];
+
+  if ('emergency_contact_name' in body || 'emergency_contact_phone' in body) {
     if (req.user.role !== 'badgeowner') {
-      return res.status(400).json({ error: 'emergency_contact geldt enkel voor badgehouders' });
+      return res.status(400).json({ error: 'Noodcontactgegevens gelden enkel voor badgehouders' });
     }
-    if (body.emergency_contact !== null && typeof body.emergency_contact !== 'string') {
-      return res.status(400).json({ error: 'emergency_contact moet een tekst of null zijn' });
+
+    if ('emergency_contact_name' in body) {
+      badgeUpdates.push('emergency_contact_name = ?');
+      badgeParams.push(
+        validatePersonName(body.emergency_contact_name, 'Naam noodcontact', {
+          required: false,
+          maxLength: 120,
+        })
+      );
     }
-    hasEmergencyUpdate = true;
-    emergencyValue = body.emergency_contact === null ? null : body.emergency_contact.trim() || null;
+
+    if ('emergency_contact_phone' in body) {
+      badgeUpdates.push('emergency_contact_phone = ?');
+      badgeParams.push(validatePhone(body.emergency_contact_phone, { required: false }));
+    }
   }
 
-  if (updates.length === 0 && !hasEmergencyUpdate) {
+  if (updates.length === 0 && badgeUpdates.length === 0) {
     return res.status(400).json({ error: 'Geen geldige velden om bij te werken' });
   }
 
@@ -93,15 +108,47 @@ router.patch('/profile', requireAuth, async (req, res) => {
     await db.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, params);
   }
 
-  if (hasEmergencyUpdate) {
-    await db.query('UPDATE badgeowners SET emergency_contact = ? WHERE user_id = ?', [
-      emergencyValue,
-      req.user.id,
-    ]);
+  if (badgeUpdates.length > 0) {
+    badgeParams.push(req.user.id);
+    await db.query(`UPDATE badgeowners SET ${badgeUpdates.join(', ')} WHERE user_id = ?`, badgeParams);
   }
 
   const updatedProfile = await fetchUserProfile(req.user.id);
   res.json(updatedProfile);
+});
+
+// PATCH /profile/password -> self-service password change for all authenticated roles.
+router.patch('/profile/password', requireAuth, async (req, res) => {
+  const { current_password, new_password, confirm_password } = req.body ?? {};
+
+  if (typeof current_password !== 'string' || current_password === '') {
+    return res.status(400).json({ error: 'Huidig wachtwoord is verplicht' });
+  }
+  if (typeof new_password !== 'string' || new_password.length < 8) {
+    return res.status(400).json({ error: 'Nieuw wachtwoord moet minstens 8 tekens lang zijn' });
+  }
+  if (new_password === current_password) {
+    return res.status(400).json({ error: 'Nieuw wachtwoord moet verschillen van het huidige wachtwoord' });
+  }
+  if (confirm_password !== undefined && confirm_password !== new_password) {
+    return res.status(400).json({ error: 'Nieuwe wachtwoorden komen niet overeen' });
+  }
+
+  const [rows] = await db.query('SELECT id, password_hash FROM users WHERE id = ?', [req.user.id]);
+  if (rows.length === 0) {
+    return res.status(404).json({ error: 'Gebruiker niet gevonden' });
+  }
+
+  const passwordMatches = await bcrypt.compare(current_password, rows[0].password_hash);
+  if (!passwordMatches) {
+    // Return 400 (not 401) so the frontend does not treat a mistyped current password as an expired JWT.
+    return res.status(400).json({ error: 'Huidig wachtwoord is onjuist' });
+  }
+
+  const newHash = await bcrypt.hash(new_password, BCRYPT_ROUNDS);
+  await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, req.user.id]);
+
+  res.json({ message: 'Wachtwoord succesvol gewijzigd' });
 });
 
 export default router;

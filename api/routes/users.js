@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError, parsePositiveInt } from '../middleware/errorHandler.js';
+import { validatePersonName, validatePhone } from '../middleware/validators.js';
 
 const router = Router();
 const BCRYPT_ROUNDS = 10;
@@ -111,15 +112,9 @@ router.post('/users', requireAuth, requireRole('superadmin', 'noc_admin'), async
   if (typeof password !== 'string' || password.length < 8) {
     return res.status(400).json({ error: 'password moet minstens 8 tekens lang zijn' });
   }
-  if (typeof first_name !== 'string' || first_name.trim() === '') {
-    return res.status(400).json({ error: 'first_name is verplicht' });
-  }
-  if (typeof last_name !== 'string' || last_name.trim() === '') {
-    return res.status(400).json({ error: 'last_name is verplicht' });
-  }
-  if (phone !== null && typeof phone !== 'string') {
-    return res.status(400).json({ error: 'phone moet een tekst of null zijn' });
-  }
+  const validFirstName = validatePersonName(first_name, 'Voornaam', { required: true, maxLength: 80 });
+  const validLastName = validatePersonName(last_name, 'Achternaam', { required: true, maxLength: 80 });
+  const validPhone = validatePhone(phone, { required: false });
 
   const targetRole = await resolveRole(role, role_id);
   if (!targetRole) {
@@ -153,9 +148,9 @@ router.post('/users', requireAuth, requireRole('superadmin', 'noc_admin'), async
     [
       normalizedEmail,
       passwordHash,
-      first_name.trim(),
-      last_name.trim(),
-      phone === null ? null : phone.trim() || null,
+      validFirstName,
+      validLastName,
+      validPhone,
       targetRole.id,
       resolvedCompanyId,
       is_active ? 1 : 0,
@@ -209,27 +204,18 @@ router.patch('/users/:id', requireAuth, requireRole('superadmin', 'noc_admin'), 
   }
 
   if ('first_name' in body) {
-    if (typeof body.first_name !== 'string' || body.first_name.trim() === '') {
-      return res.status(400).json({ error: 'first_name mag niet leeg zijn' });
-    }
     updates.push('first_name = ?');
-    params.push(body.first_name.trim());
+    params.push(validatePersonName(body.first_name, 'Voornaam', { required: true, maxLength: 80 }));
   }
 
   if ('last_name' in body) {
-    if (typeof body.last_name !== 'string' || body.last_name.trim() === '') {
-      return res.status(400).json({ error: 'last_name mag niet leeg zijn' });
-    }
     updates.push('last_name = ?');
-    params.push(body.last_name.trim());
+    params.push(validatePersonName(body.last_name, 'Achternaam', { required: true, maxLength: 80 }));
   }
 
   if ('phone' in body) {
-    if (body.phone !== null && typeof body.phone !== 'string') {
-      return res.status(400).json({ error: 'phone moet een tekst of null zijn' });
-    }
     updates.push('phone = ?');
-    params.push(body.phone === null ? null : body.phone.trim() || null);
+    params.push(validatePhone(body.phone, { required: false }));
   }
 
   let effectiveRoleName = existing.role;

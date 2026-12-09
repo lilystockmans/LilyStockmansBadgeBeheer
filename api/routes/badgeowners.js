@@ -3,6 +3,11 @@ import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError, parsePositiveInt } from '../middleware/errorHandler.js';
+import {
+  validateBadgeCode,
+  validatePersonName,
+  validatePhone,
+} from '../middleware/validators.js';
 
 const router = Router();
 const BCRYPT_ROUNDS = 10;
@@ -20,15 +25,11 @@ function parseDateInput(value, fieldName) {
   return date;
 }
 
-function validateValidityWindow(badgeType, validFrom, validUntil) {
-  if (badgeType === 'temporary') {
-    if (!validFrom || !validUntil) {
-      throw new HttpError(400, 'Voor een tijdelijke badge zijn valid_from en valid_until verplicht');
-    }
-    if (validUntil.getTime() <= validFrom.getTime()) {
-      throw new HttpError(400, 'valid_until moet na valid_from liggen');
-    }
-  } else if (validFrom && validUntil && validUntil.getTime() <= validFrom.getTime()) {
+function validateValidityWindow(validFrom, validUntil) {
+  if (!validFrom || !validUntil) {
+    throw new HttpError(400, 'valid_from en valid_until zijn verplicht');
+  }
+  if (validUntil.getTime() <= validFrom.getTime()) {
     throw new HttpError(400, 'valid_until moet na valid_from liggen');
   }
 }
@@ -84,7 +85,7 @@ async function fetchBadgeownerById(id) {
     `SELECT bo.id, bo.user_id, u.email, u.first_name, u.last_name, u.phone,
             u.company_id, c.name AS company_name, u.is_active,
             bo.badge_code, bo.badge_type, bo.status, bo.valid_from, bo.valid_until,
-            bo.emergency_contact, bo.created_by_user_id, bo.created_at, bo.updated_at
+            bo.emergency_contact_name, bo.emergency_contact_phone, bo.created_by_user_id, bo.created_at, bo.updated_at
      FROM badgeowners bo
      JOIN users u ON u.id = bo.user_id
      LEFT JOIN companies c ON c.id = u.company_id
@@ -182,7 +183,7 @@ router.get(
       `SELECT bo.id, bo.user_id, u.email, u.first_name, u.last_name, u.phone,
               u.company_id, c.name AS company_name, u.is_active,
               bo.badge_code, bo.badge_type, bo.status, bo.valid_from, bo.valid_until,
-              bo.emergency_contact, bo.created_by_user_id, bo.created_at, bo.updated_at
+              bo.emergency_contact_name, bo.emergency_contact_phone, bo.created_by_user_id, bo.created_at, bo.updated_at
        FROM badgeowners bo
        JOIN users u ON u.id = bo.user_id
        LEFT JOIN companies c ON c.id = u.company_id
@@ -234,7 +235,8 @@ router.post(
       status = 'active',
       valid_from,
       valid_until = null,
-      emergency_contact = null,
+      emergency_contact_name = null,
+      emergency_contact_phone = null,
       serverroom_ids = [],
     } = req.body ?? {};
 
@@ -244,27 +246,22 @@ router.post(
     if (typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({ error: 'password moet minstens 8 tekens lang zijn' });
     }
-    if (typeof first_name !== 'string' || first_name.trim() === '') {
-      return res.status(400).json({ error: 'first_name is verplicht' });
-    }
-    if (typeof last_name !== 'string' || last_name.trim() === '') {
-      return res.status(400).json({ error: 'last_name is verplicht' });
-    }
-    if (phone !== null && typeof phone !== 'string') {
-      return res.status(400).json({ error: 'phone moet een tekst of null zijn' });
-    }
-    if (typeof badge_code !== 'string' || badge_code.trim() === '' || badge_code.trim().length > 64) {
-      return res.status(400).json({ error: 'badge_code is verplicht (max 64 tekens)' });
-    }
+    const validFirstName = validatePersonName(first_name, 'Voornaam', { required: true, maxLength: 80 });
+    const validLastName = validatePersonName(last_name, 'Achternaam', { required: true, maxLength: 80 });
+    const validPhone = validatePhone(phone, { required: false });
+    const normalizedBadgeCode = validateBadgeCode(badge_code);
+
     if (!VALID_BADGE_TYPES.includes(badge_type)) {
       return res.status(400).json({ error: 'badge_type moet permanent of temporary zijn' });
     }
     if (!VALID_BADGE_STATUSES.includes(status)) {
       return res.status(400).json({ error: 'Ongeldige badgestatus' });
     }
-    if (emergency_contact !== null && typeof emergency_contact !== 'string') {
-      return res.status(400).json({ error: 'emergency_contact moet een tekst of null zijn' });
-    }
+    const validEmergencyContactName = validatePersonName(emergency_contact_name, 'Naam noodcontact', {
+      required: false,
+      maxLength: 120,
+    });
+    const validEmergencyContactPhone = validatePhone(emergency_contact_phone, { required: false });
 
     let resolvedCompanyId;
     if (req.user.role === 'client') {
@@ -286,10 +283,9 @@ router.post(
           ? new Date()
           : null;
     const parsedValidUntil = parseDateInput(valid_until, 'valid_until');
-    validateValidityWindow(badge_type, parsedValidFrom, parsedValidUntil);
+    validateValidityWindow(parsedValidFrom, parsedValidUntil);
 
     const normalizedEmail = email.trim().toLowerCase();
-    const normalizedBadgeCode = badge_code.trim();
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
     const conn = await db.getConnection();
@@ -330,17 +326,17 @@ router.post(
         [
           normalizedEmail,
           passwordHash,
-          first_name.trim(),
-          last_name.trim(),
-          phone === null ? null : phone.trim() || null,
+          validFirstName,
+          validLastName,
+          validPhone,
           badgeownerRoleId,
           resolvedCompanyId,
         ]
       );
 
       const [boResult] = await conn.query(
-        `INSERT INTO badgeowners (user_id, badge_code, badge_type, status, valid_from, valid_until, emergency_contact, created_by_user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO badgeowners (user_id, badge_code, badge_type, status, valid_from, valid_until, emergency_contact_name, emergency_contact_phone, created_by_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           userResult.insertId,
           normalizedBadgeCode,
@@ -348,7 +344,8 @@ router.post(
           status,
           parsedValidFrom,
           parsedValidUntil,
-          emergency_contact === null ? null : emergency_contact.trim() || null,
+          validEmergencyContactName,
+          validEmergencyContactPhone,
           req.user.id,
         ]
       );
@@ -431,27 +428,18 @@ router.patch(
     }
 
     if ('first_name' in body) {
-      if (typeof body.first_name !== 'string' || body.first_name.trim() === '') {
-        return res.status(400).json({ error: 'first_name mag niet leeg zijn' });
-      }
       userUpdates.push('first_name = ?');
-      userParams.push(body.first_name.trim());
+      userParams.push(validatePersonName(body.first_name, 'Voornaam', { required: true, maxLength: 80 }));
     }
 
     if ('last_name' in body) {
-      if (typeof body.last_name !== 'string' || body.last_name.trim() === '') {
-        return res.status(400).json({ error: 'last_name mag niet leeg zijn' });
-      }
       userUpdates.push('last_name = ?');
-      userParams.push(body.last_name.trim());
+      userParams.push(validatePersonName(body.last_name, 'Achternaam', { required: true, maxLength: 80 }));
     }
 
     if ('phone' in body) {
-      if (body.phone !== null && typeof body.phone !== 'string') {
-        return res.status(400).json({ error: 'phone moet een tekst of null zijn' });
-      }
       userUpdates.push('phone = ?');
-      userParams.push(body.phone === null ? null : body.phone.trim() || null);
+      userParams.push(validatePhone(body.phone, { required: false }));
     }
 
     if ('is_active' in body) {
@@ -459,15 +447,13 @@ router.patch(
       userParams.push(body.is_active ? 1 : 0);
     }
 
+    let nextBadgeCode = null;
     if ('badge_code' in body) {
-      if (typeof body.badge_code !== 'string' || body.badge_code.trim() === '' || body.badge_code.trim().length > 64) {
-        return res.status(400).json({ error: 'badge_code is ongeldig (max 64 tekens)' });
-      }
+      nextBadgeCode = validateBadgeCode(body.badge_code);
       badgeUpdates.push('badge_code = ?');
-      badgeParams.push(body.badge_code.trim());
+      badgeParams.push(nextBadgeCode);
     }
 
-    const nextBadgeType = 'badge_type' in body ? body.badge_type : existing.badge_type;
     if ('badge_type' in body) {
       if (!VALID_BADGE_TYPES.includes(body.badge_type)) {
         return res.status(400).json({ error: 'badge_type moet permanent of temporary zijn' });
@@ -503,18 +489,28 @@ router.patch(
         ? new Date(existing.valid_until)
         : null;
     if ('valid_until' in body) {
+      if (!nextValidUntil) {
+        return res.status(400).json({ error: 'valid_until mag niet leeg zijn' });
+      }
       badgeUpdates.push('valid_until = ?');
       badgeParams.push(nextValidUntil);
     }
 
-    validateValidityWindow(nextBadgeType, nextValidFrom, nextValidUntil);
+    validateValidityWindow(nextValidFrom, nextValidUntil);
 
-    if ('emergency_contact' in body) {
-      if (body.emergency_contact !== null && typeof body.emergency_contact !== 'string') {
-        return res.status(400).json({ error: 'emergency_contact moet een tekst of null zijn' });
-      }
-      badgeUpdates.push('emergency_contact = ?');
-      badgeParams.push(body.emergency_contact === null ? null : body.emergency_contact.trim() || null);
+    if ('emergency_contact_name' in body) {
+      badgeUpdates.push('emergency_contact_name = ?');
+      badgeParams.push(
+        validatePersonName(body.emergency_contact_name, 'Naam noodcontact', {
+          required: false,
+          maxLength: 120,
+        })
+      );
+    }
+
+    if ('emergency_contact_phone' in body) {
+      badgeUpdates.push('emergency_contact_phone = ?');
+      badgeParams.push(validatePhone(body.emergency_contact_phone, { required: false }));
     }
 
     const hasRoomsUpdate = 'serverroom_ids' in body;
@@ -546,7 +542,7 @@ router.patch(
 
       if ('badge_code' in body) {
         const [dupBadges] = await conn.query('SELECT id FROM badgeowners WHERE badge_code = ? AND id <> ?', [
-          body.badge_code.trim(),
+          nextBadgeCode,
           id,
         ]);
         if (dupBadges.length > 0) {

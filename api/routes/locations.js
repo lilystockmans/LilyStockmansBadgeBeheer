@@ -2,32 +2,46 @@ import { Router } from 'express';
 import db from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { parsePositiveInt } from '../middleware/errorHandler.js';
+import {
+  validateCity,
+  validateCountry,
+  validateHouseNumber,
+  validatePostalCode,
+  validateStreet,
+} from '../middleware/validators.js';
 
 const router = Router();
+
+const DATACENTER_SELECT =
+  'SELECT id, name, street, house_number, postal_code, city, country FROM datacenters';
 
 // ---------- Datacenters ----------
 
 router.get('/datacenters', requireAuth, async (req, res) => {
-  const [rows] = await db.query('SELECT id, name, location FROM datacenters ORDER BY name');
+  const [rows] = await db.query(`${DATACENTER_SELECT} ORDER BY name`);
   res.json(rows);
 });
 
 router.post('/datacenters', requireAuth, requireRole('superadmin'), async (req, res) => {
-  const { name, location } = req.body ?? {};
+  const { name, street, house_number, postal_code, city, country } = req.body ?? {};
 
   if (typeof name !== 'string' || name.trim() === '' || name.trim().length > 120) {
     return res.status(400).json({ error: 'name is verplicht (max 120 tekens)' });
   }
-  if (typeof location !== 'string' || location.trim() === '' || location.trim().length > 190) {
-    return res.status(400).json({ error: 'location is verplicht (max 190 tekens)' });
-  }
+
+  const validStreet = validateStreet(street);
+  const validHouseNumber = validateHouseNumber(house_number);
+  const validPostalCode = validatePostalCode(postal_code);
+  const validCity = validateCity(city);
+  const validCountry = validateCountry(country);
 
   const [result] = await db.query(
-    'INSERT INTO datacenters (name, location) VALUES (?, ?)',
-    [name.trim(), location.trim()]
+    `INSERT INTO datacenters (name, street, house_number, postal_code, city, country)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [name.trim(), validStreet, validHouseNumber, validPostalCode, validCity, validCountry]
   );
 
-  const [rows] = await db.query('SELECT id, name, location FROM datacenters WHERE id = ?', [result.insertId]);
+  const [rows] = await db.query(`${DATACENTER_SELECT} WHERE id = ?`, [result.insertId]);
   res.status(201).json(rows[0]);
 });
 
@@ -51,12 +65,29 @@ router.patch('/datacenters/:id', requireAuth, requireRole('superadmin'), async (
     params.push(body.name.trim());
   }
 
-  if ('location' in body) {
-    if (typeof body.location !== 'string' || body.location.trim() === '' || body.location.trim().length > 190) {
-      return res.status(400).json({ error: 'location moet een geldige tekst zijn (max 190 tekens)' });
-    }
-    updates.push('location = ?');
-    params.push(body.location.trim());
+  if ('street' in body) {
+    updates.push('street = ?');
+    params.push(validateStreet(body.street));
+  }
+
+  if ('house_number' in body) {
+    updates.push('house_number = ?');
+    params.push(validateHouseNumber(body.house_number));
+  }
+
+  if ('postal_code' in body) {
+    updates.push('postal_code = ?');
+    params.push(validatePostalCode(body.postal_code));
+  }
+
+  if ('city' in body) {
+    updates.push('city = ?');
+    params.push(validateCity(body.city));
+  }
+
+  if ('country' in body) {
+    updates.push('country = ?');
+    params.push(validateCountry(body.country));
   }
 
   if (updates.length === 0) {
@@ -66,7 +97,7 @@ router.patch('/datacenters/:id', requireAuth, requireRole('superadmin'), async (
   params.push(id);
   await db.query(`UPDATE datacenters SET ${updates.join(', ')} WHERE id = ?`, params);
 
-  const [rows] = await db.query('SELECT id, name, location FROM datacenters WHERE id = ?', [id]);
+  const [rows] = await db.query(`${DATACENTER_SELECT} WHERE id = ?`, [id]);
   res.json(rows[0]);
 });
 
